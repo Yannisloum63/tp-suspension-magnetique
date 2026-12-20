@@ -1,6 +1,6 @@
-\section{Modélisation}\label{sec:modelisation}
+\chapter{Modélisation}\label{sec:modelisation}
 
-\subsection{Point d'équilibre, linéarisation et modèle de synthèse}
+\section{Point d'équilibre, linéarisation et modèle de synthèse}
 \paragraph{a) Point d'équilibre :}
 À l'équilibre $z=z_{eq}=0$ et $\dot z=0$, donc $\ddot z=0$ et $\dot I=0$. Les équations~(1) de l'énoncé donnent :
 \begin{align}
@@ -49,7 +49,7 @@ C=\begin{bmatrix} 0 & 4000 & 0 \end{bmatrix}.
 \label{eq:ABCnum}
 \end{equation}
 
-\subsection{Analyse en boucle ouverte}
+\section{Analyse en boucle ouverte}
 \paragraph{a) Fonction de transfert.}
 Avec \texttt{zpk(sys)}, on obtient
 \begin{equation}
@@ -74,7 +74,7 @@ Avec le critère de rang de Kalman,
 Le système est commandable et observable. On peut donc placer tous ses
 pôles par retour d'état et reconstruire $\delta I$ et $\delta\dot z$ à partir de la seule mesure $y$ (partie~\ref{sec:kalman}).
 
-\subsection{Modèle de perturbation et modèle augmenté}
+\section{Modèle de perturbation et modèle augmenté}
 Le biais $d$ est supposé constant, ce qui s'écrit $\dot d = 0$.
 On l'ajoute à l'état en posant $x_a = \begin{bmatrix} x \\ d \end{bmatrix}$.
 

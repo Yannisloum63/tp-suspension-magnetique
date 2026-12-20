@@ -1,6 +1,6 @@
-\section{Commande LQ par retour d'état}\label{sec:lq}
+\chapter{Commande LQ par retour d'état}\label{sec:lq}
 
-\subsection{Pondérations de Bryson}
+\section{Pondérations de Bryson}
 \paragraph{a) Choix de $y_{\max}$ et $u_{\max}$ :}
 
 La règle de Bryson divise chaque grandeur pénalisée par son excursion
@@ -44,7 +44,7 @@ Si on remplace $(Q,R)$ par $(\alpha Q,\alpha R)$ avec $\alpha>0$.
 Seul le compromis entre performance ($Q$) et effort de commande ($R$)
 fixe le gain.
 
-\subsection{Gain LQ et gain de précompensation}
+\section{Gain LQ et gain de précompensation}
 \paragraph{a) Gain LQ.}
 Le gain qui minimise $J$ est $K = R^{-1}B^{\top}P$, où $P$ est la
 solution symétrique définie positive de l'équation de Riccati
@@ -114,7 +114,7 @@ K_r = \frac{-1}{C\,(A-BK)^{-1}B} \approx 2{,}01 .
 $K_r$ est l'inverse du gain statique de la boucle fermée. Il est fini,
 car $A-BK$ est stable et donc inversible.
 
-\subsection{Simulation du retour d'état}
+\section{Simulation du retour d'état}
 \paragraph{Mise en équation de la BF :} avec $u = -Kx + K_r r$, l'état mesuré et les entrées $r$ et $d$ :
 \[
 \dot x = (A-BK)\,x + \begin{bmatrix} BK_r & B_d \end{bmatrix}
