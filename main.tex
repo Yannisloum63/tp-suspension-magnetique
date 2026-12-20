@@ -1,0 +1,1043 @@
+\documentclass[12pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{setspace}
+\usepackage{geometry}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{lmodern}
+\usepackage{titlesec}
+\usepackage{subcaption}
+\usepackage{siunitx}
+\sisetup{locale=FR}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\numberwithin{equation}{section}
+
+% ── Styles de code ────────────────────────────────────────────────────────────
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{monRouge}{RGB}{204, 0, 0}
+\definecolor{monBleu}{RGB}{0, 51, 153}
+\setlength{\headheight}{15pt}
+
+\lstdefinestyle{matlab}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\scriptsize,
+    breaklines=true, captionpos=b, keepspaces=true,
+    numbers=left, numbersep=5pt, tabsize=2,
+    language=Matlab
+}
+
+% ── Titres colorés ────────────────────────────────────────────────────────────
+\titleformat{\section}
+{\color{monRouge}\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}
+{\color{monBleu}\normalfont\large\bfseries}{\thesubsection}{1em}{}
+
+% ── Mise en page ──────────────────────────────────────────────────────────────
+\definecolor{PrimaryBlue}{RGB}{10,48,100}
+\geometry{hmargin=2.2cm, vmargin=2.2cm}
+\setlength{\parindent}{0cm}
+\setlength{\parskip}{0.25cm}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\includegraphics[width=0.08\textwidth]{logoimt.png}}
+\lhead{TP Suspension magnétique -- UE IESSD -- TAF ASCy}
+\cfoot{Page \thepage}
+
+% ── Boîtes colorées ───────────────────────────────────────────────────────────
+\tcbuselibrary{skins, breakable}
+\newtcolorbox{remarque}[1][]{
+  colback=blue!5!white, colframe=PrimaryBlue,
+  title=Remarque, fonttitle=\bfseries, #1}
+\newtcolorbox{conclu}[1][]{
+  colback=green!4!white, colframe=green!40!black,
+  title=Conclusion, fonttitle=\bfseries, breakable, #1}
+
+% ── Figure Matlab : image si présente dans figures/, sinon placeholder ───────
+% Usage : \figmat{fichier sans extension}{légende}{commande Matlab}
+\newcommand{\figmat}[3]{%
+\begin{figure}[H]
+    \centering
+    \IfFileExists{figures/#1.png}{%
+        \includegraphics[width=0.78\textwidth]{figures/#1.png}%
+    }{%
+        \fbox{\begin{minipage}{0.75\textwidth}
+            \centering\vspace{1.1cm}
+            \textcolor{codegray}{\Large\bfseries [FIGURE MATLAB]}\\[4pt]
+            \textcolor{codegray}{\small Fichier attendu : \texttt{figures/\detokenize{#1}.png}}\\[2pt]
+            \textcolor{codegray}{\footnotesize\texttt{#3}}
+            \vspace{1.1cm}
+        \end{minipage}}%
+    }
+    \caption{#2}
+    \label{fig:#1}
+\end{figure}
+}
+\newcommand{\pgA}[1]{[Poly 1, p.\,#1]} % Représentation d'état
+\newcommand{\pgB}[1]{[Poly 2, p.\,#1]} % Commande optimale et Kalman
+
+
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=monBleu, urlcolor=monBleu, citecolor=monBleu}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+
+% ── Page de garde ─────────────────────────────────────────────────────────────
+\begin{titlepage}
+\centering
+\vspace*{-1cm}
+\includegraphics[width=0.45\textwidth]{logoimt.png}\\[1cm]
+\textbf{\Large École nationale supérieure Mines-Télécom Atlantique}\\[2cm]
+
+\rule{\linewidth}{1pt}
+
+{\Huge\bfseries UE IESSD -- Commande LQ, filtre de Kalman\\ et observateur augmenté\par}
+\vspace{0.3cm}
+{\Huge\bfseries Suspension magnétique\par}
+\vspace{0.4cm}
+{\Large Conception de la commande d'un système monovariable de suspension magnétique}\\[0.8cm]
+
+\rule{\linewidth}{1pt}
+
+\vfill
+\begin{flushright}
+\begin{spacing}{1.3}
+\textbf{Nom :} LOUMOUAMOU \quad \textbf{Prénom :} Yannis \\
+\textbf{Nom :} DJE \quad \textbf{Prénom :} Jean-Louis \\
+\vspace{0.5cm}
+\textbf{Encadrant :} Mohamed YAGOUBI \\
+\vspace{0.5cm}
+\textbf{Classe :} FISE A3 -- TAF ASCy
+\end{spacing}
+\end{flushright}
+
+\vfill
+
+\begin{flushleft}
+\textbf{Année universitaire :} 2026--2027
+\end{flushleft}
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+La suspension électromagnétique, utilisée dans les paliers magnétiques actifs ou les trains à lévitation, repose sur un équilibre naturellement instable qu'il faut asservir en permanence. Ce TP en étudie un modèle réduit : un électroaimant, alimenté sous la tension $U$, maintient une bille d'acier en lévitation, et un capteur optique mesure sa position $z$ sous la forme $y=\beta z$ (figure~\ref{fig:schema}). Le système est instable, non linéaire et rapide ; seule la position est mesurée, avec du bruit, et l'alimentation présente un biais $d$ inconnu. Un exemple est donné figure~\ref{fig:maglev}
+.
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{figures/train_maglev.jpeg}
+    \caption{Train à sustentation magnétique : une application industrielle du principe étudié.}
+    \label{fig:maglev}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth, trim=0 50 0 0, clip]{figures/schema_suspension.jpeg}
+    \caption{Suspension magnétique}
+    \label{fig:schema}
+\end{figure}
+
+\paragraph{Objectif :}Stabiliser la bille autour de $z_{eq}=0$ en respectant le cahier des charges du tableau~\ref{tab:cdc}, à partir des données du tableau~\ref{tab:donnees}.
+
+\begin{table}[H]
+\centering
+\caption{Données du système}
+\label{tab:donnees}
+\begin{tabular}{lcc}
+\toprule
+Grandeur & Symbole & Valeur \\
+\midrule
+Constante de temps de la bobine & $\tau$ & \SI{1}{\milli\second} \\
+Gain tension--courant & $K_I$ & \SI{0.1}{\ampere\per\volt} \\
+Gain du capteur & $\beta$ & \SI{4000}{\volt\per\metre} \\
+Entrefer nominal & $e_f$ & \SI{12.5}{\milli\metre} \\
+Coefficient magnétique & $c/m$ & $1/320$ (SI) \\
+Pesanteur & $g$ & \SI{10}{\metre\per\second\squared} \\
+Écart-type du bruit de mesure & $\sigma_v$ & \SI{0.0291}{\volt} \\
+Période d'échantillonnage & $T_e$ & \SI{1}{\milli\second} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Cahier des charges (vérifié sur le modèle de synthèse)}
+\label{tab:cdc}
+\begin{tabular}{p{6.2cm}p{8.6cm}}
+\toprule
+Essai & Exigence \\
+\midrule
+Échelon de consigne de \SI{1}{\volt} (\SI{0.25}{\milli\metre}) & dépassement $D<\SI{25}{\percent}$ ; temps de réponse à \SI{5}{\percent} $t_r<\SI{0.15}{\second}$ ; $|u|<\SI{2}{\volt}$ \\
+Échelon de perturbation $d=\SI{0.1}{\volt}$ & erreur statique nulle \\
+Bruit de mesure ($\sigma_v=\SI{0.291}{\volt}$) & écart-type de la commande $\sigma_u<\SI{1}{\volt}$ \\
+Marges, boucle ouverte à l'entrée du procédé & stabilité conservée pour tout gain $k\in[0{,}6\,;\,2]$ ; marge de retard $>\SI{3}{\milli\second}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\paragraph{Démarche :} Commandes synthétisées sur le modèle linéarisé en $z_{eq}=0$, avec des pondérations choisies par la méthode de Bryson : retour d'état LQ, puis filtre de Kalman, puis observateur augmenté apportant l'action intégrale. Chacune testée sur le même scénario (échelon de consigne de \SI{1}{\volt} à $t=0$, échelon de perturbation $d=\SI{0.1}{\volt}$ à $t_d=\SI{0.5}{\second}$), puis le réglage final est validé sur le modèle non linéaire.
+
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Modélisation}
+
+\subsection{Point d'équilibre, linéarisation et modèle de synthèse}
+\paragraph{a) Point d'équilibre :}
+À l'équilibre $z=z_{eq}=0$ et $\dot z=0$, donc $\ddot z=0$ et $\dot I=0$. Les équations~(1) de l'énoncé donnent :
+\begin{align}
+\ddot z = 0 &\;\Longrightarrow\; I_0 = \frac{m}{c}\,g\,e_f^2 = \SI{0.5}{\ampere}, \label{eq:I0}\\
+\dot I = 0 &\;\Longrightarrow\; U_0 = \frac{I_0}{K_I} = R\,I_0 = \SI{5}{\volt}. \label{eq:U0}
+\end{align}
+On retrouve bien la tension d'équilibre $U_0=\SI{5}{\volt}$ citée dans l'énoncé.
+
+\paragraph{b) Linéarisation :}
+On linéarise $\ddot z = -g + \dfrac{c}{m}\dfrac{I}{(e_f-z)^2}$ autour de l'équilibre :
+\begin{align}
+a_I &= \left.\frac{\partial \ddot z}{\partial I}\right|_{eq} = \frac{c}{m\,e_f^2} = \frac{g}{I_0} = \SI{20}{\metre\per\second\squared\per\ampere}, \label{eq:aI}\\
+a_z &= \left.\frac{\partial \ddot z}{\partial z}\right|_{eq} = \frac{2\,c\,I_0}{m\,e_f^3} = \frac{2g}{e_f} = \SI{1600}{\per\second\squared}. \label{eq:az}
+\end{align}
+
+
+L'équation de la bobine est déjà linéaire. Avec $U=U_0+u+d$ et $-I_0+K_IU_0=0$, elle donne
+\begin{equation}
+\delta\dot I = -\frac{1}{\tau}\,\delta I + \frac{K_I}{\tau}\,(u+d).
+\end{equation}
+
+On écrit les trois équations en faisant apparaître toutes les variables d'état :
+\[
+\begin{aligned}
+\delta\dot I &= -\tfrac{1}{\tau}\,\delta I &&+\; 0\cdot\delta z &&+\; 0\cdot\delta\dot z &&+\; \tfrac{K_I}{\tau}\,u &&+\; \tfrac{K_I}{\tau}\,d && \text{(bobine)}\\[2pt]
+\tfrac{d}{dt}\,\delta z &= \phantom{-}0\cdot\delta I &&+\; 0\cdot\delta z &&+\; 1\cdot\delta\dot z &&+\; 0\cdot u &&+\; 0\cdot d && \text{(définition de la vitesse)}\\[2pt]
+\tfrac{d}{dt}\,\delta\dot z &= \phantom{-}a_I\,\delta I &&+\; a_z\,\delta z &&+\; 0\cdot\delta\dot z &&+\; 0\cdot u &&+\; 0\cdot d && \text{(mécanique, question 1b)}
+\end{aligned}
+\]
+
+Avec $x=[\delta I\ \ \delta z\ \ \delta\dot z]^\top$ et $u=\delta U$, on obtient le modèle
+$\dot x = Ax + Bu + B_d d$, $y = Cx$, avec :
+\begin{equation}
+A=\begin{bmatrix} -1/\tau & 0 & 0\\ 0 & 0 & 1\\ a_I & a_z & 0 \end{bmatrix},\qquad
+B=B_d=\begin{bmatrix} K_I/\tau\\ 0\\ 0 \end{bmatrix},\qquad
+C=\begin{bmatrix} 0 & \beta & 0 \end{bmatrix}.
+\label{eq:ABC}
+\end{equation}
+La perturbation $d$ s'ajoute à la commande dans la tension $U=U_0+u+d$ : elle agit au même endroit et avec le même gain que $u$, d'où $B_d=B$.
+
+\paragraph{c) Modèle de synthèse.} Numériquement :
+\begin{equation}
+A=\begin{bmatrix} -1000 & 0 & 0\\ 0 & 0 & 1\\ 20 & 1600 & 0 \end{bmatrix},\qquad
+B=B_d=\begin{bmatrix} 100\\ 0\\ 0 \end{bmatrix},\qquad
+C=\begin{bmatrix} 0 & 4000 & 0 \end{bmatrix}.
+\label{eq:ABCnum}
+\end{equation}
+
+\subsection{Analyse en boucle ouverte}
+\paragraph{a) Fonction de transfert.}
+Avec \texttt{zpk(sys)}, on obtient
+\begin{equation}
+\label{eq:G}
+G(p) = C\,(pI-A)^{-1}B = \frac{8\cdot10^{6}}{(p+1000)(p-40)(p+40)} ,
+\end{equation}
+soit trois pôles, $-1000$, $-40$ et $+40$~rad/s, aucun zéro, et un gain
+statique $G(0) = -5$.
+
+\paragraph{b) Stabilité.}
+Le pôle $-1000 = -1/\tau$ correspond à la dynamique de la bobine.
+Les pôles $\pm 40 = \pm\sqrt{a_z}$ viennent de la mécanique. Le pôle $+40$~rad/s étant à partie réelle positive, le système est \textbf{instable en boucle ouverte} (divergence en $e^{40t}$, constante de temps \SI{25}{ms}).
+Le gain statique $G(0)=-5$ n'a donc pas de sens physique : l'équilibre correspondant n'est jamais atteint sans commande.
+
+\paragraph{c) Commandabilité et observabilité.}
+Avec le critère de rang de Kalman,
+\[
+\operatorname{rang}\begin{bmatrix} B & AB & A^2B \end{bmatrix} = 3,
+\qquad
+\operatorname{rang}\begin{bmatrix} C \\ CA \\ CA^2 \end{bmatrix} = 3 = n .
+\]
+Le système est commandable et observable. On peut donc placer tous ses
+pôles par retour d'état et reconstruire $\delta I$ et $\delta\dot z$ à partir de la seule mesure $y$ (partie~\ref{sec:kalman}).
+
+\subsection{Modèle de perturbation et modèle augmenté}
+Le biais $d$ est supposé constant, ce qui s'écrit $\dot d = 0$.
+On l'ajoute à l'état en posant $x_a = \begin{bmatrix} x \\ d \end{bmatrix}$.
+
+
+On dérive chaque bloc de $x_a$ :
+\begin{align*}
+\dot x &= A\,x + B\,u + B_d\,d
+        && \text{(modèle de synthèse, question~1)}\\
+\dot d &= 0\cdot x + 0\cdot d + 0\cdot u
+        && \text{(modèle de perturbation)}\\
+y      &= C\,x + 0\cdot d .
+\end{align*}
+Sous forme matricielle par blocs, cela donne
+\begin{equation}
+\label{eq:augmente}
+\underbrace{\begin{bmatrix} \dot x \\ \dot d \end{bmatrix}}_{\dot x_a}
+=
+\underbrace{\begin{bmatrix} A & B_d \\ 0_{1\times3} & 0 \end{bmatrix}}_{A_a}
+\underbrace{\begin{bmatrix} x \\ d \end{bmatrix}}_{x_a}
++
+\underbrace{\begin{bmatrix} B \\ 0 \end{bmatrix}}_{B_a} u ,
+\qquad
+y = \underbrace{\begin{bmatrix} C & 0 \end{bmatrix}}_{C_a} x_a .
+\end{equation}
+La perturbation n'est plus une entrée : elle fait partie de l'état, et la
+dernière colonne de $A_a$ (qui contient $B_d$) dit comment elle agit sur $x$.
+
+Valeurs numériques :
+\[
+A_a=\begin{bmatrix}
+-1000 & 0 & 0 & 100\\
+0 & 0 & 1 & 0\\
+20 & 1600 & 0 & 0\\
+0 & 0 & 0 & 0
+\end{bmatrix},\qquad
+B_a=\begin{bmatrix} 100\\0\\0\\0 \end{bmatrix},\qquad
+C_a=\begin{bmatrix} 0 & 4000 & 0 & 0 \end{bmatrix}.
+\]
+
+Les valeurs propres de $A_a$ sont celles de $A$ plus un pôle en $0$,
+qui correspond à la perturbation constante. Le modèle augmenté est
+observable ($\operatorname{rang} = 4$) : on peut donc \emph{estimer} $d$ à
+partir de $y$. En revanche, il n'est pas commandable
+($\operatorname{rang} = 3$), ce qui est normal puisque $u$ n'agit pas sur $d$.
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Commande LQ par retour retour d'état}
+
+\subsection{Pondérations de Bryson}
+\paragraph{a) Choix de $y_{\max}$ et $u_{\max}$ :}
+
+La règle de Bryson divise chaque grandeur pénalisée par son excursion
+maximale admissible. D'après le cahier des charges
+(tableau~\ref{tab:cdc}) :
+\begin{itemize}
+  \item $y_{\max} = \SI{1}{V}$ : l'essai de référence est un échelon de
+        consigne de \SI{1}{V} (\SI{0,25}{mm}), donc la sortie s'écarte
+        de l'équilibre d'au plus \SI{1}{V} environ ;
+  \item $u_{\max} = \SI{2}{V}$ : c'est directement la contrainte $|u|<\SI{2}{V}$.
+\end{itemize}
+
+\paragraph{b) Matrices de pondération :}
+Avec $z = y = Cx$ :
+\[
+Q = \frac{C^{\top}C}{y_{\max}^{2}}
+  = \begin{bmatrix} 0&0&0\\ 0&1{,}6\cdot10^{7}&0\\ 0&0&0 \end{bmatrix},
+\qquad
+R = \frac{1}{u_{\max}^{2}} = 0{,}25 .
+\]
+Seule la position est pénalisée : le courant et la vitesse sont laissés
+libres, ce qui est cohérent avec un cahier des charges qui ne porte que sur $y$.
+
+\paragraph{Pourquoi seul le rapport $\frac{1}{R}Q$ compte :}
+Si on remplace $(Q,R)$ par $(\alpha Q,\alpha R)$ avec $\alpha>0$.
+\begin{itemize}
+  \item Le critère devient $J' = \alpha J$ : il est minimisé par la même
+        commande.
+  \item Dans l'équation de Riccati
+        $A^{\top}P + PA - PBR^{-1}B^{\top}P + Q = 0$, on vérifie que
+        $P' = \alpha P$ est solution :
+        \[
+        \alpha\big(A^{\top}P + PA\big)
+        - \alpha P B\,\frac{R^{-1}}{\alpha}\,B^{\top}\alpha P
+        + \alpha Q
+        = \alpha\big(A^{\top}P + PA - PBR^{-1}B^{\top}P + Q\big) = 0 .
+        \]
+  \item Le gain est donc inchangé :
+        $K' = (\alpha R)^{-1}B^{\top}(\alpha P) = R^{-1}B^{\top}P = K$.
+\end{itemize}
+Seul le compromis entre performance ($Q$) et effort de commande ($R$)
+fixe le gain.
+
+\subsection{Gain LQ et gain de précompensation}
+\paragraph{a) Gain LQ.}
+Le gain qui minimise $J$ est $K = R^{-1}B^{\top}P$, où $P$ est la
+solution symétrique définie positive de l'équation de Riccati
+\[
+A^{\top}P + PA - PBR^{-1}B^{\top}P + Q = 0 .
+\]
+On l'obtient avec \texttt{[K,P,E] = lqr(A,B,Q,R)} :
+\[
+K \approx \begin{bmatrix} 1{,}900 & 8990 & 102{,}5 \end{bmatrix}.
+\]
+\textbf{Remarque sur le signe :} le cours écrit $u = Kx$ avec
+$K = -R^{-1}B^{\top}P$. Le TP et \texttt{lqr} écrivent $u = -Kx$ : c'est
+le même retour d'état, au signe de $K$ près.
+
+Les pôles de la boucle fermée sont comparés à ceux de la boucle ouverte
+dans le tableau~\ref{tab:poles_lq}.
+\begin{table}[h]
+\centering
+\caption{Pôles en boucle ouverte et avec le retour d'état LQ.}
+\label{tab:poles_lq}
+\begin{tabular}{lcc}
+\toprule
+ & Boucle ouverte ($A$) & Boucle fermée ($A-BK$) \\
+\midrule
+Bobine    & $-1000$ & $-1000{,}1$ \\
+Mécanique & $+40$ et $-40$ & $-93{,}7 \pm 85{,}5\,j$ \\
+          &                & ($\omega_n \approx \SI{127}{rad/s}$, $\xi \approx 0{,}74$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item Le pôle instable $+40$ est ramené dans le demi-plan gauche : la
+        boucle fermée est \textbf{stable}.
+  \item Les deux pôles mécaniques forment une paire complexe bien amortie
+        ($\xi \approx 0{,}74$), plus rapide que $-40$. La commande est
+        peu pénalisée par rapport à l'erreur de position ($Q/R$ grand),
+        donc le LQ accélère le système.
+  \item Le pôle de bobine ne bouge presque pas. Il est déjà très rapide,
+        et le déplacer coûterait beaucoup de commande sans améliorer
+        $y$.
+\end{itemize}
+
+\paragraph{b) Gain de précompensation.}
+Avec $u = -Kx + K_r r$, la boucle fermée s'écrit
+\[
+\dot x = (A-BK)\,x + B K_r\, r, \qquad y = Cx .
+\]
+En régime permanent, pour une consigne constante, $\dot x = 0$, donc
+
+\[
+0 = (A-BK)\,x_{\infty} + B K_r\, r
+\]
+
+Puis
+
+\[
+x_{\infty} = -(A-BK)^{-1}B\,K_r\, r
+\quad\Longrightarrow\quad
+y_{\infty} = -C(A-BK)^{-1}B\,K_r\, r .
+\]
+Pour avoir $y_{\infty} = r$, il faut
+\begin{equation}
+\label{eq:Kr}
+K_r = \frac{-1}{C\,(A-BK)^{-1}B} \approx 2{,}01 .
+\end{equation}
+$K_r$ est l'inverse du gain statique de la boucle fermée. Il est fini,
+car $A-BK$ est stable et donc inversible.
+
+\subsection{Simulation du retour d'état}
+\paragraph{Mise en équation de la BF :} avec $u = -Kx + K_r r$, l'état mesuré et les entrées $r$ et $d$ :
+\[
+\dot x = (A-BK)\,x + \begin{bmatrix} BK_r & B_d \end{bmatrix}
+\begin{bmatrix} r \\ d \end{bmatrix},
+\qquad
+\begin{bmatrix} y \\ u \end{bmatrix}
+= \begin{bmatrix} C \\ -K \end{bmatrix} x
++ \begin{bmatrix} 0 & 0 \\ K_r & 0 \end{bmatrix}
+\begin{bmatrix} r \\ d \end{bmatrix}.
+\]
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q6_step.pdf}
+\caption{Réponses indicielles du retour d'état LQ ($u_{\max}=\SI{2}{V}$) :
+effets de $r$ et de $d$ sur $y$ et sur $u$.}
+\label{fig:Q6}
+\end{figure}
+
+\paragraph{a) Échelon de consigne de \SI{1}{V}:} on relève sur la figure~\ref{fig:Q6} :
+$t_r \approx \SI{25}{ms}$, $D \approx \SI{3,2}{\%}$,
+$\max|u| \approx \SI{2,01}{V}$ et $y_\infty = \SI{1}{V}$.
+Le maximum de $|u|$ est atteint à $t=0$ : l'état est encore nul, donc
+$u(0) = K_r\,r = \SI{2,01}{V}$. Le réglage de Bryson ($u_{\max}=\SI{2}{V}$)
+place donc la commande exactement à la limite.
+
+\paragraph{b) Échelon de perturbation $d = \SI{0,1}{V}$ :}
+La simulation donne $y_\infty \approx \SI{0,0498}{V}$, identique à la
+valeur théorique
+\[
+y_\infty = -C(A-BK)^{-1}B_d\,d \approx \SI{0,0498}{V}
+\quad (\approx \SI{12}{\micro m}).
+\]
+L'erreur ne s'annule pas. $K_r$ ne compense que la consigne, et le
+retour d'état est purement proportionnel : rien n'accumule l'erreur pour
+la ramener à zéro. Il n'y a pas d'action intégrale.
+
+\paragraph{c) Bilan vis-à-vis du cahier des charges :} 
+\leavevmode
+\begin{table}[H]
+\centering
+\label{tab:bilan_Q6}
+\begin{tabular}{|l|c|c|c|}
+\toprule
+Exigence & Attendu & Obtenu & Verdict \\
+\midrule
+Dépassement        & $< \SI{25}{\%}$   & \SI{3,2}{\%}  & \checkmark \\
+Temps de réponse   & $< \SI{0,15}{s}$  & \SI{25}{ms}   & \checkmark \\
+Commande           & $|u| < \SI{2}{V}$ & \SI{2,01}{V}  & limite \\
+Erreur statique sous $d$ & nulle       & \SI{0,05}{V}  & $\times$ \\
+Bruit, marges      & \multicolumn{3}{c}{non testés ici} \\
+\bottomrule
+\end{tabular}
+\caption{Retour d'état LQ seul : bilan par rapport au cahier des charges.}
+\end{table}
+La rapidité et l'amortissement sont largement satisfaits. La contrainte sur $u$ est tout juste respectée, et l'erreur statique sous perturbation n'est pas nulle. De plus, ce régulateur suppose l'état entièrement mesuré, alors que seule la position $y$ l'est. Ces deux défauts motivent la suite : l'observateur, puis l'action intégrale par l'observateur augmenté.
+
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Observateur optimal (filtre de Kalman)}
+\subsection{Pondérations et gain du fiiltre de Kalman}
+\paragraph{a) Pondération du bruit de mesure}
+Avec la règle de Bryson appliquée au filtre, chaque pondération est le carré d'une amplitude typique :
+\[
+V = \sigma_v^{2} = 0{,}0291^{2} \approx \num{8,47e-4}~\si{V^2}.
+\]
+
+\paragraph{b) Pondération du bruit d'état}
+Le bruit d'état $w$ représente les écarts entre le procédé et le modèle
+de synthèse, ramenés à l'entrée du procédé ($G = B$). Avec une amplitude
+typique $b_{\max} = \SI{5}{V}$, de l'ordre de $U_0$ :
+\[
+W = b_{\max}^{2} = \SI{25}{V^2},
+\qquad
+\frac{W}{V} \approx \num{2,95e4} 
+\]
+Seul ce rapport fixe le gain du filtre. $W/V \gg 1$ signifie qu'on fait
+davantage confiance à la mesure qu'au modèle : le filtre corrige fortement
+et sera rapide.
+
+\paragraph{c) Gain du filtre et pôles de l'observateur}
+Le gain stationnaire est $L = S\,C^{\top}V^{-1}$, où $S$ est solution de
+l'équation de Riccati duale (admise)
+\[
+AS + SA^{\top} - S\,C^{\top}V^{-1}C\,S + B\,W B^{\top} = 0 .
+\]
+\texttt{lqe(A,B,C,W,V)} donne
+\[
+L \approx \begin{bmatrix} 3151 \\ 0{,}375 \\ 281 \end{bmatrix}.
+\]
+Les pôles de l'observateur sont comparés à ceux du retour d'état dans le
+tableau~\ref{tab:poles_obs}.
+\begin{table}[H]
+\centering
+\caption{Pôles du retour d'état LQ et de l'observateur de Kalman.}
+\label{tab:poles_obs}
+\begin{tabular}{lcc}
+\toprule
+ & Retour d'état ($A-BK$) & Observateur ($A-LC$) \\
+\midrule
+Pôle réel          & $-1000$ & $-1009$ \\
+Paire complexe     & $-93{,}7 \pm 85{,}5\,j$ & $-254 \pm 268\,j$ \\
+Module             & \SI{127}{rad/s} & \SI{369}{rad/s} \\
+\bottomrule
+\end{tabular}
+\end{table}
+Les pôles dominants de l'observateur sont environ trois fois plus rapides
+que ceux du retour d'état. L'estimation converge donc avant que la
+commande n'agisse de façon notable. %ce qui correspond à la règle usuelle (un observateur 2 à 5 fois plus rapide que la commande). Il ne l'est pas davantage, car un observateur trop rapide transmettrait trop de bruit de mesure.
+
+
+
+\subsection{Test de l'observateur : effet de filtrage}
+Le procédé est commandé par le retour d'état de l'état vrai. L'observateur
+\[
+\dot{\hat x} = (A-LC)\,\hat x + B\,u + L\,y_m
+\]
+fonctionne en parallèle, avec $z(0)=\SI{0,25}{mm}$ et $\hat x(0)=0$.
+
+\paragraph{a) Effet de filtrage :}
+La figure~\ref{fig:Q8} compare la position vraie, la mesure et
+l'estimation.
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q8a.pdf}
+\caption{Position vraie $z$, mesure $y_m/\beta$ et estimation $\hat z$.}
+\label{fig:Q8}
+\end{figure}
+L'erreur initiale disparaît en \SI{5}{ms} environ, ce qui est cohérent
+avec les pôles rapides de $A-LC$. Sur $t\in[0{,}04\,;\,1]$~s :
+\[
+\frac{\sigma\big(\beta(\hat z - z)\big)}{\sigma_v} \approx 0{,}92 .
+\]
+L'observateur ne réduit le bruit que d'environ \SI{8}{\%}. Avec
+$W/V \approx \num{3e4}$, le filtre fait presque entièrement confiance à
+la mesure et la recopie avec son bruit.
+
+\paragraph{b) Estimation de la vitesse:}
+La vitesse n'est pas mesurée. Écarts-types de l'erreur d'estimation :
+\begin{itemize}
+  \item observateur de Kalman : \SI{4,2e-3}{m/s} ;
+  \item dérivée filtrée $\dfrac{p}{\tau_f p+1}\,\dfrac{y_m}{\beta}$
+        ($\tau_f=\SI{2}{ms}$) : \SI{3,3e-3}{m/s}.
+\end{itemize}
+Avec ce réglage, l'observateur n'est pas meilleur que la dérivée filtrée.
+Il garde toutefois deux avantages : il estime aussi le courant, et son
+réglage découle des hypothèses de bruit ($W$, $V$) au lieu d'un choix
+ad hoc de $\tau_f$.
+
+\paragraph{c) Biais en présence d'une perturbation :}
+Sans bruit, avec $d=\SI{0,1}{V}$, l'erreur d'estimation
+$\varepsilon = x-\hat x$ vérifie $\dot\varepsilon = (A-LC)\,\varepsilon + B_d\,d$.
+Elle tend donc vers
+\[
+\varepsilon_\infty = -(A-LC)^{-1}B_d\,d \approx
+\begin{bmatrix} \SI{8,2e-3}{A} \\ \SI{1,5e-7}{m} \\ \SI{2,2e-4}{m/s} \end{bmatrix},
+\qquad
+C\varepsilon_\infty \approx \SI{5,82e-4}{V},
+\]
+identique au biais simulé. L'observateur ne connaît pas $d$ : il attribue
+l'écart à un mauvais état, en particulier au courant
+($\approx \SI{8}{mA}$). Le biais sur $y$ est faible, mais l'état estimé
+utilisé par la commande est un peu faux.
+
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Commande LQ + filtre de Kalman}
+
+\subsection{Régulateur LQ + filtre de Kalman et boucle fermée}
+La commande utilise désormais l'état estimé :
+$u = -K\hat x + K_r r$, avec $\hat x$ fourni par le filtre de Kalman
+alimenté par $y_m = y + v$.
+
+\paragraph{a) Forme d'état du régulateur:}
+On part de l'équation de l'observateur
+\[
+\dot{\hat x} = A\hat x + B u + L\,(y_m - C\hat x)
+\]
+et on y remplace la loi de commande $u = -K\hat x + K_r r$ :
+\[
+\dot{\hat x} = A\hat x + B\,(-K\hat x + K_r r) + L y_m - LC\hat x
+= (A - BK - LC)\,\hat x + BK_r\, r + L\, y_m .
+\]
+En regroupant les entrées $\begin{bmatrix} r & y_m\end{bmatrix}^{\top}$ :
+\begin{equation}
+\label{eq:reg1}
+\dot{\hat x} = \underbrace{(A-BK-LC)}_{A_c}\hat x
++ \underbrace{\begin{bmatrix} BK_r & L \end{bmatrix}}_{B_c}
+\begin{bmatrix} r \\ y_m \end{bmatrix},
+\qquad
+u = \underbrace{-K}_{C_c}\,\hat x
++ \underbrace{\begin{bmatrix} K_r & 0 \end{bmatrix}}_{D_c}
+\begin{bmatrix} r \\ y_m \end{bmatrix}.
+\end{equation}
+
+\paragraph{b) Boucle fermée et pôles:}
+Dans les coordonnées $(x,\hat x)$, avec $y_m = Cx + v$, on obtient la
+représentation d'état du rappel (6 états, entrées $r,d,v$, sorties
+$y,u$). Ses pôles sont comparés à ceux de $A-BK$ et de $A-LC$ dans le
+tableau~\ref{tab:poles_bf1}.
+\begin{table}[H]
+\centering
+\caption{Pôles de la boucle fermée LQ + filtre de Kalman.}
+\label{tab:poles_bf1}
+\begin{tabular}{lc}
+\toprule
+Origine & Pôles \\
+\midrule
+Retour d'état ($A-BK$)  & $-1000{,}1$ ; \ $-93{,}7 \pm 85{,}5\,j$ \\
+Observateur ($A-LC$)    & $-1294$ ; \ $-603 \pm 836\,j$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+Les 6 pôles de la boucle fermée sont exactement la réunion des pôles du
+retour d'état et de ceux de l'observateur. Avec l'erreur $\varepsilon = x - \hat x$, on a en effet :
+\[
+\dot x = (A-BK)\,x + BK\,\varepsilon + BK_r r + B_d d,
+\qquad
+\dot\varepsilon = (A-LC)\,\varepsilon + B_d d - L v ,
+\]
+soit, dans les coordonnées $(x,\varepsilon)$,
+\[
+\frac{d}{dt}\begin{bmatrix} x\\ \varepsilon\end{bmatrix}
+= \begin{bmatrix} A-BK & BK \\ 0 & A-LC \end{bmatrix}
+\begin{bmatrix} x\\ \varepsilon\end{bmatrix} + \cdots
+\]
+La matrice est triangulaire par blocs : ses valeurs propres sont celles
+de $A-BK$ et de $A-LC$. On peut donc régler la commande et l'observateur
+indépendamment.
+
+\paragraph{c) Construction avec \texttt{connect}:}
+On relie le procédé, le régulateur~\eqref{eq:reg1} et le sommateur
+$y_m = y + v$ (\texttt{sumblk}) par leurs signaux nommés.
+\texttt{pole(BF1)} redonne les mêmes 6 pôles, ce qui valide les deux
+constructions.
+
+
+\subsection{Simulation de la commande LQ + filtre de Kalman}
+\paragraph{a) Simulation sans bruit :}
+Les deux représentations de la question~9 donnent la même réponse
+(écart maximal nul). Les indicateurs sont comparés à ceux du retour
+d'état de la question~6 dans le tableau~\ref{tab:Q10}.
+\begin{table}[H]
+\centering
+\caption{Retour d'état (état mesuré) et LQ + filtre de Kalman.}
+\label{tab:Q10}
+\begin{tabular}{lcc}
+\toprule
+ & Retour d'état (Q6) & LQ + Kalman (Q10) \\
+\midrule
+$t_r$                       & \SI{25,3}{ms} & \SI{25,3}{ms} \\
+$D$                         & \SI{3,2}{\%}  & \SI{3,2}{\%} \\
+$\max|u|$                   & \SI{2,01}{V}  & \SI{2,01}{V} \\
+Erreur statique sous $d$    & \SI{0,050}{V} & \SI{0,069}{V} \\
+\bottomrule
+\end{tabular}
+\end{table}
+La réponse à la consigne est strictement identique. Avec
+$\hat x(0)=x(0)=0$, l'erreur d'estimation obéit à
+$\dot\varepsilon = (A-LC)\,\varepsilon + B_d d - Lv$ : sans
+perturbation ni bruit, elle reste nulle, car la consigne agit de la
+même façon sur le procédé et sur l'observateur.
+En revanche, l'erreur due à $d$ passe de \SI{0,050}{V} à \SI{0,069}{V},
+valeur égale au gain statique théorique de $d$ vers $y$. Le biais
+d'estimation mis en évidence à la question~8c dégrade la compensation.
+
+\paragraph{b) Simulation avec bruit de mesure:}
+Sur $t\in[0{,}2\,;\,0{,}5]$~s (figure~\ref{fig:Q10}) :
+\[
+\sigma_u \approx \SI{0,49}{V}, \qquad \sigma_y \approx \SI{0,012}{V}.
+\]
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q10.pdf}
+\caption{LQ + filtre de Kalman : sortie et commande, avec et sans bruit.}
+\label{fig:Q10}
+\end{figure}
+L'exigence $\sigma_u < \SI{1}{V}$ est respectée. La valeur théorique
+fournie par \texttt{covar} (\SI{0,66}{V}) est plus élevée : elle
+suppose un bruit blanc d'intensité $\sigma_v^2 T_e$, alors que le bruit
+simulé est maintenu pendant $T_e$, ce qui atténue ses hautes fréquences.
+Comme la boucle est rapide, cet écart est sensible, et la formule
+surestime $\sigma_u$. La sortie, elle, reste peu bruitée
+($\sigma_y < \sigma_v$).
+
+\paragraph{c) Conclusion:}
+Le filtre de Kalman permet de commander le système à partir de la seule mesure de position, sans dégrader la réponse à la consigne, et avec un bruit de commande acceptable. Il reste toutefois une erreur statique sous perturbation, et elle est même aggravée par le biais
+d'estimation. Par ailleurs, les marges de robustesse du LQ ne sont plus garanties une fois l'observateur ajouté.
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Observateur augmenté et commande LQ + observateur augmenté}
+
+\subsection{Synthèse de l'observateur augmenté}
+L'observateur est construit sur le modèle augmenté de la question~3 :
+\[
+\dot{\hat x}_a = A_a\hat x_a + B_a u + L_a\,(y_m - C_a\hat x_a),
+\qquad \hat x_a = \begin{bmatrix} \hat x \\ \hat d \end{bmatrix}.
+\]
+Pour le réglage seulement, on écrit $\dot d = w_d$, où $w_d$ représente
+la vitesse de variation de $d$.
+
+\paragraph{a) Pondération de la perturbation:} le biais peut varier de $d_{\max} = \SI{1}{V}$ en $T_d = \SI{10}{ms}$ :
+\[
+W_d = \left(\frac{d_{\max}}{T_d}\right)^{2} = \left(\frac{1}{0{,}01}\right)^{2}
+= \num{e4}~\si{V^2/s^2},
+\qquad
+\frac{W_d}{V} \approx \num{1,18e7}.
+\]
+
+\paragraph{b) Gain et pôles de l'observateur augmenté:} avec $G_a = \begin{bmatrix} B & 0 \\ 0 & 1\end{bmatrix}$ et
+$W_a = \operatorname{diag}(W, W_d)$, \texttt{lqe} donne
+\[
+L_a \approx \begin{bmatrix} 3432 \\ 0{,}375 \\ 288{,}5 \\ 3436 \end{bmatrix},
+\qquad
+\operatorname{spec}(A_a - L_aC_a) \approx
+\{-1294 ;\ -603 \pm 836\,j ;\ -20\}.
+\]
+Les trois premiers pôles sont pratiquement ceux de $A-LC$
+(question~7). Le pôle supplémentaire, $-20$~rad/s, est associé à
+l'estimation de $d$. Sa constante de temps est
+\[
+\tau_d = \frac{1}{20} = \SI{50}{ms}.
+\]
+Ce pôle est nettement plus lent que ceux du retour d'état
+(\SI{127}{rad/s}) : il fixera la vitesse de rejet de la perturbation.
+
+\paragraph{c) Estimation de la perturbation:} on reprend l'essai de la question~3.8c ($d = \SI{0,1}{V}$, sans bruit).
+La figure~\ref{fig:Q11} montre que $\hat d \to d$ : l'estimation
+n'est plus biaisée.
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q11.pdf}
+\caption{Estimation de la perturbation par l'observateur augmenté.}
+\label{fig:Q11}
+\end{figure}
+Le temps de réponse à \SI{5}{\%} de $\hat d$ vaut \SI{152}{ms}, soit
+environ $3\tau_d$, comme attendu pour un premier ordre dominant.
+
+\subsection{Loi de commande avec compensation de la pertubation}
+La commande utilise l'état et la perturbation estimés :
+$u = -K\hat x - K_d\hat d + K_r r$.
+
+\paragraph{a) Calcul de $K_d$ :}
+En régime permanent, l'estimation a convergé ($\hat x = x$,
+$\hat d = d$), donc
+\[
+\dot x = (A-BK)\,x + BK_r\,r + (B_d - BK_d)\,d = 0
+\]
+\[
+\Longrightarrow\quad
+y_\infty = -C(A-BK)^{-1}BK_r\,r \;-\; C(A-BK)^{-1}(B_d - BK_d)\,d .
+\]
+Le premier terme vaut $r$ grâce à $K_r$. Pour que l'effet statique de
+$d$ soit nul, il faut annuler le second terme :
+\[
+C(A-BK)^{-1}(B_d - BK_d) = 0
+\quad\Longrightarrow\quad
+K_d = \big[C(A-BK)^{-1}B\big]^{-1}\, C(A-BK)^{-1}B_d .
+\]
+Ici $B_d = B$, donc
+\[
+\boxed{K_d = 1}.
+\]
+
+\paragraph{b) Interprétation :}
+Avec $K_d = 1$, la tension appliquée vaut
+\[
+U = U_0 + u + d = U_0 - K\hat x + K_r r + (d - \hat d).
+\]
+La commande «soustrait le biais estimé» : dès que $\hat d = d$,
+la perturbation est exactement annulée à l'entrée du procédé. Comme
+elle agit au même endroit que la commande ($B_d = B$), la compensation n'est pas seulement statique : elle est totale, à tout instant, comme une action intégrale « cachée » dans l'observateur. L'estimateur de $d$ intègre l'écart de mesure, et la commande le retranche.
+
+
+\subsection{Boucle fermée sous forme d'état et principe de séparation}
+On note $K_a = \begin{bmatrix} K & K_d \end{bmatrix}$, de sorte que
+$u = -K_a\hat x_a + K_r r$, et l'on définit l'erreur d'estimation
+$\varepsilon_a = x_a - \hat x_a$.
+
+\paragraph{a) Boucle fermée dans les coordonnées $(x,\hat x_a)$:}
+on construit la représentation d'état du rappel (7 états, entrées
+$r,d,v$), puis la même boucle avec \texttt{connect}. Les deux donnent
+les mêmes 7 pôles :
+\[
+\underbrace{-1000{,}1 \ ;\ -93{,}7 \pm 85{,}5\,j}_{\text{pôles de } A-BK}
+\qquad
+\underbrace{-1294 \ ;\ -603 \pm 836\,j \ ;\ -20}_{\text{pôles de } A_a-L_aC_a}
+\]
+
+\paragraph{b) Coordonnées $(x,\varepsilon_a)$ et principe de séparation.}
+Dans ces coordonnées,
+\[
+A_{bf} = \begin{bmatrix} A-BK & BK_a \\ 0 & A_a - L_aC_a \end{bmatrix}.
+\]
+Le calcul numérique confirme que le bloc en bas à gauche est nul :
+$A_{bf}$ est triangulaire par blocs. Ses valeurs propres sont donc
+exactement la réunion de celles de $A-BK$ et de $A_a-L_aC_a$, ce que
+vérifie \texttt{eig(Abf)}.
+
+\textbf{Principe de séparation :} les pôles de la boucle fermée
+observateur + commande sont ceux du retour d'état seul et ceux de
+l'observateur seul. On peut donc synthétiser $K$ (LQ) et $L_a$
+(Kalman) indépendamment l'un de l'autre.
+
+\paragraph{c) Lecture des matrices d'entrée.}
+\begin{itemize}
+  \item \textbf{Consigne:} elle entre par
+        $\begin{bmatrix} BK_r \\ 0 \end{bmatrix}$ : elle n'excite pas
+        l'erreur d'estimation. Si $\varepsilon_a(0)=0$, l'erreur reste
+        nulle, et le transfert de $r$ vers $y$ est celui du retour
+        d'état seul :
+        \[
+        \frac{Y(p)}{R(p)} = C\,\big(pI-(A-BK)\big)^{-1}BK_r .
+        \]
+        Les pôles de l'observateur sont non commandables depuis
+        $r$, ils disparaissent du transfert. La réponse à la consigne sera donc celle de la question~6.
+        \vspace{0.2cm}
+
+  \item \textbf{Perturbation.} Numériquement, $B_d - BK_d = 0$ (car
+        $B_d = B$ et $K_d = 1$) : $d$ n'agit plus directement sur $x$.
+        Un échelon de $d$ n'intervient que par sa dérivée $\dot d$
+        (une impulsion), qui entre dans la composante « $d$ » de
+        $\varepsilon_a$. L'erreur $d - \hat d$ évolue alors selon
+        $A_a - L_aC_a$ et ne perturbe $x$ qu'à travers le terme
+        $BK_a\varepsilon_a$.
+\end{itemize}
+
+\vspace{0.5cm}
+Le rejet d'un échelon de perturbation est donc gouverné par la
+dynamique de l'observateur augmenté, et surtout par son pôle
+le plus lent, $-20$~rad/s ($\tau_d = \SI{50}{ms}$).%, filtré ensuite par la dynamique du retour d'état. L'erreur statique due à $d$ est nulle, puisque $\varepsilon_a \to 0$.
+
+\subsection{Forme d'état du régulateur LQ + observateur augmenté}
+Le régulateur a pour état $\hat x_a$, pour entrées
+$\begin{bmatrix} r & y_m\end{bmatrix}^{\top}$ et pour sortie $u$ :
+\[
+\dot{\hat x}_a = A_c\hat x_a + B_c\begin{bmatrix} r\\ y_m\end{bmatrix},
+\qquad
+u = C_c\hat x_a + D_c\begin{bmatrix} r\\ y_m\end{bmatrix},
+\]
+avec $A_c = A_a - B_aK_a - L_aC_a$, $B_c = \begin{bmatrix} B_aK_r & L_a\end{bmatrix}$,
+$C_c = -K_a$ et $D_c = \begin{bmatrix} K_r & 0 \end{bmatrix}$.
+
+\paragraph{a) Valeurs numérique :}
+\[
+A_c \approx \begin{bmatrix}
+-1188 & \num{-1,463e7} & \num{-1,025e4} & 0\\
+0 & -1519 & 1 & 0\\
+20 & \num{-1,153e6} & 0 & 0\\
+0 & \num{-1,375e7} & 0 & 0
+\end{bmatrix},
+\qquad
+B_c \approx \begin{bmatrix}
+201 & 3432\\
+0 & 0{,}380\\
+0 & 288{,}5\\
+0 & 3436
+\end{bmatrix},
+\]
+\[
+C_c \approx \begin{bmatrix} -1{,}875 & -8990 & -102{,}5 & -1 \end{bmatrix},
+\qquad
+D_c \approx \begin{bmatrix} 2{,}01 & 0 \end{bmatrix}.
+\]
+
+\paragraph{b) Valeurs propres et dernière colonne:}
+\[
+\operatorname{spec}(A_c) \approx \{\,0 \ ;\ -1468 \ ;\ -619 \pm 980\,j\,\}.
+\]
+La dernière colonne de $A_c$ est \textbf{nulle}. Elle vaut en effet
+\[
+\begin{bmatrix} B_d \\ 0\end{bmatrix} - B_a K_d - L_a\cdot 0
+= \begin{bmatrix} B_d - BK_d \\ 0 \end{bmatrix} = 0
+\quad (B_d = B,\ K_d = 1),
+\]
+car $C_a$ a un $0$ en dernière position. Aucune équation du régulateur
+ne dépend donc de $\hat d$, et la dernière ligne donne
+\[
+\dot{\hat d} = L_{a,4}\,\big(y_m - C\hat x\big)
+\quad\Longrightarrow\quad
+\hat d(t) = L_{a,4}\int_0^t \big(y_m - C\hat x\big)\,d\tau .
+\]
+$\hat d$ est l'intégrale de l'écart de prédiction : la valeur propre
+nulle est un intégrateur pur. Le régulateur LQ + observateur
+augmenté contient donc une action intégrale, et c'est elle qui
+garantit une erreur statique nulle face à une perturbation constante.
+
+\textbf{Remarque :} les valeurs propres de $A_c$ sont celles du
+régulateur seul, pas celles de la boucle fermée. Elles n'ont pas besoin d'être stables : la stabilité est assurée en boucle fermée.
+
+\subsection{Simulation de la commande LQ + observateur augmenté}
+On applique le scénario de la question~10 à la boucle fermée de la
+question~13a. Les deux représentations donnent la même réponse
+(écart nul).
+
+\paragraph{a) Simulation sans bruit.}
+La figure~\ref{fig:Q15} montre $y$, $u$ et $\hat d$. Les indicateurs
+sont comparés à la commande LQ + filtre de Kalman dans le
+tableau~\ref{tab:Q15}.
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q15.pdf}
+\caption{LQ + observateur augmenté : sortie, commande, comparaison avec
+LQ + Kalman, et estimation de $d$.}
+\label{fig:Q15}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Comparaison des deux commandes avec observateur.}
+\label{tab:Q15}
+\begin{tabular}{lcc}
+\toprule
+ & LQ + Kalman (Q10) & LQ + obs. augmenté (Q15) \\
+\midrule
+$t_r$                   & \SI{25,3}{ms}  & \SI{25,3}{ms} \\
+$D$                     & \SI{3,2}{\%}   & \SI{3,2}{\%} \\
+$\max|u|$               & \SI{2,01}{V}   & \SI{2,01}{V} \\
+Effet de $d$ sur $y$    & \SI{0,069}{V} (permanent) & \SI{0,053}{V} (pic, transitoire) \\
+$y$ final               & \num{1,069}    & \num{1,000} \\
+$\sigma_u$              & \SI{0,49}{V}   & \SI{0,55}{V} \\
+$\sigma_y$              & \SI{0,012}{V}  & \SI{0,013}{V} \\
+\bottomrule
+\end{tabular}
+\end{table}
+La réponse à la consigne est identique : comme prévu à la
+question~13c, $r$ n'excite pas l'erreur d'estimation. Face à la
+perturbation, $y$ s'écarte au plus de \SI{0,053}{V}, puis revient
+exactement à la consigne, alors que l'erreur restait permanente avec
+le filtre de Kalman seul. Le retour se fait en quelques
+$\tau_d = \SI{50}{ms}$, au rythme de l'estimation $\hat d \to d$.
+
+\paragraph{b) Simulation avec bruit de mesure.}
+Sur $t\in[0{,}2\,;\,0{,}5]$~s, on obtient $\sigma_u \approx \SI{0,55}{V}$
+(valeur théorique \SI{0,74}{V}) et $\sigma_y \approx \SI{0,013}{V}$.
+Le bruit de commande augmente légèrement : l'intégrateur ajoute un
+gain sur la mesure. Comme à la question~10, la valeur théorique
+surestime $\sigma_u$, car elle suppose un bruit blanc alors que le
+bruit simulé est maintenu sur $T_e$.
+
+\paragraph{c) Respect du cahier des charges.}
+\begin{itemize}
+  \item Dépassement ($\SI{3,2}{\%} < \SI{25}{\%}$) et temps de réponse
+        ($\SI{25}{ms} < \SI{0,15}{s}$) : respectés.
+  \item Erreur statique nulle sous perturbation : \textbf{respectée},
+        grâce à l'action intégrale.
+  \item Bruit de commande ($\sigma_u \approx \SI{0,55}{V} < \SI{1}{V}$) :
+        respecté.
+  \item $|u| < \SI{2}{V}$ : \textbf{tout juste dépassé}
+        ($\SI{2,01}{V}$, atteint à $t=0$ car $u(0) = K_r r$).
+  \item Marges de stabilité : non encore vérifiées
+        (partie~\ref{sec:marges}).
+\end{itemize}
+Le cahier des charges est donc presque respecté. Il reste à réduire
+légèrement la commande et à vérifier la robustesse : c'est l'objet
+de la partie~VI.
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Marges de stabilité et amélioration du réglage}
+
+\subsection{Marges des trois commandes}
+
+
+\subsection{Amélioration du réglage}
+
+\subsection{Simulation du régulateur final}
+
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Simulation sur le modèle non linéaire}
+
+\subsection{Simulation du modèle non linéaire en boucle fermée}
+
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section{Autres points de fonctionnement}
+
+\subsection{Test du régulateur final $z_{eq} = \pm2{,}5$ mm}
+
+
+%% ═══════════════════════════════════════════════════════════════════════════
+\section*{Conclusion}
+\addcontentsline{toc}{section}{Conclusion}
+
+%% ═══════════════════════════════════════════════════════════════════════════
+%\newpage
+%\appendix
+%\section{Script Matlab}\label{sec:script}
+%Le script \texttt{script\_TP\_chydr.m} génère toutes les figures du rapport dans \texttt{figures/}. Une fois ces fichiers créés, la recompilation du rapport remplace automatiquement les emplacements réservés.
+%\lstinputlisting[style=matlab]{script_TP_chydr.m}
+
+\begin{thebibliography}{9}
+\bibitem{poly1} M. Yagoubi, \emph{Représentation dans l'espace d'état}, support de cours UE IESSD, IMT Atlantique, 2026.
+\bibitem{poly2} M. Yagoubi, \emph{Commande optimale et filtrage de Kalman}, support de cours UE IESSD, IMT Atlantique 2026.
+\end{thebibliography}
+
+\end{document}
