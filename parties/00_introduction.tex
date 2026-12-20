@@ -1,0 +1,61 @@
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+La suspension électromagnétique, utilisée dans les paliers magnétiques actifs ou les trains à lévitation, repose sur un équilibre naturellement instable qu'il faut asservir en permanence. Ce TP en étudie un modèle réduit : un électroaimant, alimenté sous la tension $U$, maintient une bille d'acier en lévitation, et un capteur optique mesure sa position $z$ sous la forme $y=\beta z$ (figure~\ref{fig:schema}). Le système est instable, non linéaire et rapide ; seule la position est mesurée, avec du bruit, et l'alimentation présente un biais $d$ inconnu. Un exemple est donné figure~\ref{fig:maglev}
+.
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{figures/train_maglev.jpeg}
+    \caption{Train à sustentation magnétique : une application industrielle du principe étudié.}
+    \label{fig:maglev}
+\end{figure}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth, trim=0 50 0 0, clip]{figures/schema_suspension.jpeg}
+    \caption{Suspension magnétique}
+    \label{fig:schema}
+\end{figure}
+
+\paragraph{Objectif :}Stabiliser la bille autour de $z_{eq}=0$ en respectant le cahier des charges du tableau~\ref{tab:cdc}, à partir des données du tableau~\ref{tab:donnees}.
+
+\begin{table}[H]
+\centering
+\caption{Données du système}
+\label{tab:donnees}
+\begin{tabular}{lcc}
+\toprule
+Grandeur & Symbole & Valeur \\
+\midrule
+Constante de temps de la bobine & $\tau$ & \SI{1}{\milli\second} \\
+Gain tension--courant & $K_I$ & \SI{0.1}{\ampere\per\volt} \\
+Gain du capteur & $\beta$ & \SI{4000}{\volt\per\metre} \\
+Entrefer nominal & $e_f$ & \SI{12.5}{\milli\metre} \\
+Coefficient magnétique & $c/m$ & $1/320$ (SI) \\
+Pesanteur & $g$ & \SI{10}{\metre\per\second\squared} \\
+Écart-type du bruit de mesure & $\sigma_v$ & \SI{0.0291}{\volt} \\
+Période d'échantillonnage & $T_e$ & \SI{1}{\milli\second} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Cahier des charges (vérifié sur le modèle de synthèse)}
+\label{tab:cdc}
+\begin{tabular}{p{6.2cm}p{8.6cm}}
+\toprule
+Essai & Exigence \\
+\midrule
+Échelon de consigne de \SI{1}{\volt} (\SI{0.25}{\milli\metre}) & dépassement $D<\SI{25}{\percent}$ ; temps de réponse à \SI{5}{\percent} $t_r<\SI{0.15}{\second}$ ; $|u|<\SI{2}{\volt}$ \\
+Échelon de perturbation $d=\SI{0.1}{\volt}$ & erreur statique nulle \\
+Bruit de mesure ($\sigma_v=\SI{0.291}{\volt}$) & écart-type de la commande $\sigma_u<\SI{1}{\volt}$ \\
+Marges, boucle ouverte à l'entrée du procédé & stabilité conservée pour tout gain $k\in[0{,}6\,;\,2]$ ; marge de retard $>\SI{3}{\milli\second}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\paragraph{Démarche :} Commandes synthétisées sur le modèle linéarisé en $z_{eq}=0$, avec des pondérations choisies par la méthode de Bryson : retour d'état LQ, puis filtre de Kalman, puis observateur augmenté apportant l'action intégrale. Chacune testée sur le même scénario (échelon de consigne de \SI{1}{\volt} à $t=0$, échelon de perturbation $d=\SI{0.1}{\volt}$ à $t_d=\SI{0.5}{\second}$), puis le réglage final est validé sur le modèle non linéaire.

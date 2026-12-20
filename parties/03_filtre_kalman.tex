@@ -1,0 +1,104 @@
+\section{Observateur optimal (filtre de Kalman)}\label{sec:kalman}
+\subsection{Pondérations et gain du filtre de Kalman}
+\paragraph{a) Pondération du bruit de mesure}
+Avec la règle de Bryson appliquée au filtre, chaque pondération est le carré d'une amplitude typique :
+\[
+V = \sigma_v^{2} = 0{,}0291^{2} \approx \num{8,47e-4}~\si{V^2}.
+\]
+
+\paragraph{b) Pondération du bruit d'état}
+Le bruit d'état $w$ représente les écarts entre le procédé et le modèle
+de synthèse, ramenés à l'entrée du procédé ($G = B$). Avec une amplitude
+typique $b_{\max} = \SI{5}{V}$, de l'ordre de $U_0$ :
+\[
+W = b_{\max}^{2} = \SI{25}{V^2},
+\qquad
+\frac{W}{V} \approx \num{2,95e4} 
+\]
+Seul ce rapport fixe le gain du filtre. $W/V \gg 1$ signifie qu'on fait
+davantage confiance à la mesure qu'au modèle : le filtre corrige fortement
+et sera rapide.
+
+\paragraph{c) Gain du filtre et pôles de l'observateur}
+Le gain stationnaire est $L = S\,C^{\top}V^{-1}$, où $S$ est solution de
+l'équation de Riccati duale (admise)
+\[
+AS + SA^{\top} - S\,C^{\top}V^{-1}C\,S + B\,W B^{\top} = 0 .
+\]
+\texttt{lqe(A,B,C,W,V)} donne
+\[
+L \approx \begin{bmatrix} 3151 \\ 0{,}375 \\ 281 \end{bmatrix}.
+\]
+Les pôles de l'observateur sont comparés à ceux du retour d'état dans le
+tableau~\ref{tab:poles_obs}.
+\begin{table}[H]
+\centering
+\caption{Pôles du retour d'état LQ et de l'observateur de Kalman.}
+\label{tab:poles_obs}
+\begin{tabular}{lcc}
+\toprule
+ & Retour d'état ($A-BK$) & Observateur ($A-LC$) \\
+\midrule
+Pôle réel          & $-1000$ & $-1009$ \\
+Paire complexe     & $-93{,}7 \pm 85{,}5\,j$ & $-254 \pm 268\,j$ \\
+Module             & \SI{127}{rad/s} & \SI{369}{rad/s} \\
+\bottomrule
+\end{tabular}
+\end{table}
+Les pôles dominants de l'observateur sont environ trois fois plus rapides
+que ceux du retour d'état. L'estimation converge donc avant que la
+commande n'agisse de façon notable. %ce qui correspond à la règle usuelle (un observateur 2 à 5 fois plus rapide que la commande). Il ne l'est pas davantage, car un observateur trop rapide transmettrait trop de bruit de mesure.
+
+
+
+\subsection{Test de l'observateur : effet de filtrage}
+Le procédé est commandé par le retour d'état de l'état vrai. L'observateur
+\[
+\dot{\hat x} = (A-LC)\,\hat x + B\,u + L\,y_m
+\]
+fonctionne en parallèle, avec $z(0)=\SI{0,25}{mm}$ et $\hat x(0)=0$.
+
+\paragraph{a) Effet de filtrage :}
+La figure~\ref{fig:Q8} compare la position vraie, la mesure et
+l'estimation.
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q8a.pdf}
+\caption{Position vraie $z$, mesure $y_m/\beta$ et estimation $\hat z$.}
+\label{fig:Q8}
+\end{figure}
+L'erreur initiale disparaît en \SI{5}{ms} environ, ce qui est cohérent
+avec les pôles rapides de $A-LC$. Sur $t\in[0{,}04\,;\,1]$~s :
+\[
+\frac{\sigma\big(\beta(\hat z - z)\big)}{\sigma_v} \approx 0{,}92 .
+\]
+L'observateur ne réduit le bruit que d'environ \SI{8}{\%}. Avec
+$W/V \approx \num{3e4}$, le filtre fait presque entièrement confiance à
+la mesure et la recopie avec son bruit.
+
+\paragraph{b) Estimation de la vitesse:}
+La vitesse n'est pas mesurée. Écarts-types de l'erreur d'estimation :
+\begin{itemize}
+  \item observateur de Kalman : \SI{4,2e-3}{m/s} ;
+  \item dérivée filtrée $\dfrac{p}{\tau_f p+1}\,\dfrac{y_m}{\beta}$
+        ($\tau_f=\SI{2}{ms}$) : \SI{3,3e-3}{m/s}.
+\end{itemize}
+Avec ce réglage, l'observateur n'est pas meilleur que la dérivée filtrée.
+Il garde toutefois deux avantages : il estime aussi le courant, et son
+réglage découle des hypothèses de bruit ($W$, $V$) au lieu d'un choix
+ad hoc de $\tau_f$.
+
+\paragraph{c) Biais en présence d'une perturbation :}
+Sans bruit, avec $d=\SI{0,1}{V}$, l'erreur d'estimation
+$\varepsilon = x-\hat x$ vérifie $\dot\varepsilon = (A-LC)\,\varepsilon + B_d\,d$.
+Elle tend donc vers
+\[
+\varepsilon_\infty = -(A-LC)^{-1}B_d\,d \approx
+\begin{bmatrix} \SI{8,2e-3}{A} \\ \SI{1,5e-7}{m} \\ \SI{2,2e-4}{m/s} \end{bmatrix},
+\qquad
+C\varepsilon_\infty \approx \SI{5,82e-4}{V},
+\]
+identique au biais simulé. L'observateur ne connaît pas $d$ : il attribue
+l'écart à un mauvais état, en particulier au courant
+($\approx \SI{8}{mA}$). Le biais sur $y$ est faible, mais l'état estimé
+utilisé par la commande est un peu faux.

@@ -1,0 +1,173 @@
+\section{Commande LQ par retour d'état}\label{sec:lq}
+
+\subsection{Pondérations de Bryson}
+\paragraph{a) Choix de $y_{\max}$ et $u_{\max}$ :}
+
+La règle de Bryson divise chaque grandeur pénalisée par son excursion
+maximale admissible. D'après le cahier des charges
+(tableau~\ref{tab:cdc}) :
+\begin{itemize}
+  \item $y_{\max} = \SI{1}{V}$ : l'essai de référence est un échelon de
+        consigne de \SI{1}{V} (\SI{0,25}{mm}), donc la sortie s'écarte
+        de l'équilibre d'au plus \SI{1}{V} environ ;
+  \item $u_{\max} = \SI{2}{V}$ : c'est directement la contrainte $|u|<\SI{2}{V}$.
+\end{itemize}
+
+\paragraph{b) Matrices de pondération :}
+Avec $z = y = Cx$ :
+\[
+Q = \frac{C^{\top}C}{y_{\max}^{2}}
+  = \begin{bmatrix} 0&0&0\\ 0&1{,}6\cdot10^{7}&0\\ 0&0&0 \end{bmatrix},
+\qquad
+R = \frac{1}{u_{\max}^{2}} = 0{,}25 .
+\]
+Seule la position est pénalisée : le courant et la vitesse sont laissés
+libres, ce qui est cohérent avec un cahier des charges qui ne porte que sur $y$.
+
+\paragraph{Pourquoi seul le rapport $\frac{1}{R}Q$ compte :}
+Si on remplace $(Q,R)$ par $(\alpha Q,\alpha R)$ avec $\alpha>0$.
+\begin{itemize}
+  \item Le critère devient $J' = \alpha J$ : il est minimisé par la même
+        commande.
+  \item Dans l'équation de Riccati
+        $A^{\top}P + PA - PBR^{-1}B^{\top}P + Q = 0$, on vérifie que
+        $P' = \alpha P$ est solution :
+        \[
+        \alpha\big(A^{\top}P + PA\big)
+        - \alpha P B\,\frac{R^{-1}}{\alpha}\,B^{\top}\alpha P
+        + \alpha Q
+        = \alpha\big(A^{\top}P + PA - PBR^{-1}B^{\top}P + Q\big) = 0 .
+        \]
+  \item Le gain est donc inchangé :
+        $K' = (\alpha R)^{-1}B^{\top}(\alpha P) = R^{-1}B^{\top}P = K$.
+\end{itemize}
+Seul le compromis entre performance ($Q$) et effort de commande ($R$)
+fixe le gain.
+
+\subsection{Gain LQ et gain de précompensation}
+\paragraph{a) Gain LQ.}
+Le gain qui minimise $J$ est $K = R^{-1}B^{\top}P$, où $P$ est la
+solution symétrique définie positive de l'équation de Riccati
+\[
+A^{\top}P + PA - PBR^{-1}B^{\top}P + Q = 0 .
+\]
+On l'obtient avec \texttt{[K,P,E] = lqr(A,B,Q,R)} :
+\[
+K \approx \begin{bmatrix} 1{,}875 & 8990 & 102{,}5 \end{bmatrix}.
+\]
+\textbf{Remarque sur le signe :} le cours écrit $u = Kx$ avec
+$K = -R^{-1}B^{\top}P$. Le TP et \texttt{lqr} écrivent $u = -Kx$ : c'est
+le même retour d'état, au signe de $K$ près.
+
+Les pôles de la boucle fermée sont comparés à ceux de la boucle ouverte
+dans le tableau~\ref{tab:poles_lq}.
+\begin{table}[h]
+\centering
+\caption{Pôles en boucle ouverte et avec le retour d'état LQ.}
+\label{tab:poles_lq}
+\begin{tabular}{lcc}
+\toprule
+ & Boucle ouverte ($A$) & Boucle fermée ($A-BK$) \\
+\midrule
+Bobine    & $-1000$ & $-1000{,}1$ \\
+Mécanique & $+40$ et $-40$ & $-93{,}7 \pm 85{,}5\,j$ \\
+          &                & ($\omega_n \approx \SI{127}{rad/s}$, $\xi \approx 0{,}74$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item Le pôle instable $+40$ est ramené dans le demi-plan gauche : la
+        boucle fermée est \textbf{stable}.
+  \item Les deux pôles mécaniques forment une paire complexe bien amortie
+        ($\xi \approx 0{,}74$), plus rapide que $-40$. La commande est
+        peu pénalisée par rapport à l'erreur de position ($Q/R$ grand),
+        donc le LQ accélère le système.
+  \item Le pôle de bobine ne bouge presque pas. Il est déjà très rapide,
+        et le déplacer coûterait beaucoup de commande sans améliorer
+        $y$.
+\end{itemize}
+
+\paragraph{b) Gain de précompensation.}
+Avec $u = -Kx + K_r r$, la boucle fermée s'écrit
+\[
+\dot x = (A-BK)\,x + B K_r\, r, \qquad y = Cx .
+\]
+En régime permanent, pour une consigne constante, $\dot x = 0$, donc
+
+\[
+0 = (A-BK)\,x_{\infty} + B K_r\, r
+\]
+
+Puis
+
+\[
+x_{\infty} = -(A-BK)^{-1}B\,K_r\, r
+\quad\Longrightarrow\quad
+y_{\infty} = -C(A-BK)^{-1}B\,K_r\, r .
+\]
+Pour avoir $y_{\infty} = r$, il faut
+\begin{equation}
+\label{eq:Kr}
+K_r = \frac{-1}{C\,(A-BK)^{-1}B} \approx 2{,}01 .
+\end{equation}
+$K_r$ est l'inverse du gain statique de la boucle fermée. Il est fini,
+car $A-BK$ est stable et donc inversible.
+
+\subsection{Simulation du retour d'état}
+\paragraph{Mise en équation de la BF :} avec $u = -Kx + K_r r$, l'état mesuré et les entrées $r$ et $d$ :
+\[
+\dot x = (A-BK)\,x + \begin{bmatrix} BK_r & B_d \end{bmatrix}
+\begin{bmatrix} r \\ d \end{bmatrix},
+\qquad
+\begin{bmatrix} y \\ u \end{bmatrix}
+= \begin{bmatrix} C \\ -K \end{bmatrix} x
++ \begin{bmatrix} 0 & 0 \\ K_r & 0 \end{bmatrix}
+\begin{bmatrix} r \\ d \end{bmatrix}.
+\]
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q6_step.pdf}
+\caption{Réponses indicielles du retour d'état LQ ($u_{\max}=\SI{2}{V}$) :
+effets de $r$ et de $d$ sur $y$ et sur $u$.}
+\label{fig:Q6}
+\end{figure}
+
+\paragraph{a) Échelon de consigne de \SI{1}{V}:} on relève sur la figure~\ref{fig:Q6} :
+$t_r \approx \SI{25}{ms}$, $D \approx \SI{3,2}{\%}$,
+$\max|u| \approx \SI{2,01}{V}$ et $y_\infty = \SI{1}{V}$.
+Le maximum de $|u|$ est atteint à $t=0$ : l'état est encore nul, donc
+$u(0) = K_r\,r = \SI{2,01}{V}$. Le réglage de Bryson ($u_{\max}=\SI{2}{V}$)
+place donc la commande exactement à la limite.
+
+\paragraph{b) Échelon de perturbation $d = \SI{0,1}{V}$ :}
+La simulation donne $y_\infty \approx \SI{0,0498}{V}$, identique à la
+valeur théorique
+\[
+y_\infty = -C(A-BK)^{-1}B_d\,d \approx \SI{0,0498}{V}
+\quad (\approx \SI{12}{\micro m}).
+\]
+L'erreur ne s'annule pas. $K_r$ ne compense que la consigne, et le
+retour d'état est purement proportionnel : rien n'accumule l'erreur pour
+la ramener à zéro. Il n'y a pas d'action intégrale.
+
+\paragraph{c) Bilan vis-à-vis du cahier des charges :} 
+\leavevmode
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|c|c|}
+\toprule
+Exigence & Attendu & Obtenu & Verdict \\
+\midrule
+Dépassement        & $< \SI{25}{\%}$   & \SI{3,2}{\%}  & \checkmark \\
+Temps de réponse   & $< \SI{0,15}{s}$  & \SI{25}{ms}   & \checkmark \\
+Commande           & $|u| < \SI{2}{V}$ & \SI{2,01}{V}  & limite \\
+Erreur statique sous $d$ & nulle       & \SI{0,05}{V}  & $\times$ \\
+Bruit, marges      & \multicolumn{3}{c}{non testés ici} \\
+\bottomrule
+\end{tabular}
+\caption{Retour d'état LQ seul : bilan par rapport au cahier des charges.}
+\label{tab:bilan_Q6}
+\end{table}
+La rapidité et l'amortissement sont largement satisfaits. La contrainte sur $u$ est tout juste respectée, et l'erreur statique sous perturbation n'est pas nulle. De plus, ce régulateur suppose l'état entièrement mesuré, alors que seule la position $y$ l'est. Ces deux défauts motivent la suite : l'observateur, puis l'action intégrale par l'observateur augmenté.

@@ -1,0 +1,121 @@
+\section{Modélisation}\label{sec:modelisation}
+
+\subsection{Point d'équilibre, linéarisation et modèle de synthèse}
+\paragraph{a) Point d'équilibre :}
+À l'équilibre $z=z_{eq}=0$ et $\dot z=0$, donc $\ddot z=0$ et $\dot I=0$. Les équations~(1) de l'énoncé donnent :
+\begin{align}
+\ddot z = 0 &\;\Longrightarrow\; I_0 = \frac{m}{c}\,g\,e_f^2 = \SI{0.5}{\ampere}, \label{eq:I0}\\
+\dot I = 0 &\;\Longrightarrow\; U_0 = \frac{I_0}{K_I} = R\,I_0 = \SI{5}{\volt}. \label{eq:U0}
+\end{align}
+On retrouve bien la tension d'équilibre $U_0=\SI{5}{\volt}$ citée dans l'énoncé.
+
+\paragraph{b) Linéarisation :}
+On linéarise $\ddot z = -g + \dfrac{c}{m}\dfrac{I}{(e_f-z)^2}$ autour de l'équilibre :
+\begin{align}
+a_I &= \left.\frac{\partial \ddot z}{\partial I}\right|_{eq} = \frac{c}{m\,e_f^2} = \frac{g}{I_0} = \SI{20}{\metre\per\second\squared\per\ampere}, \label{eq:aI}\\
+a_z &= \left.\frac{\partial \ddot z}{\partial z}\right|_{eq} = \frac{2\,c\,I_0}{m\,e_f^3} = \frac{2g}{e_f} = \SI{1600}{\per\second\squared}. \label{eq:az}
+\end{align}
+
+
+L'équation de la bobine est déjà linéaire. Avec $U=U_0+u+d$ et $-I_0+K_IU_0=0$, elle donne
+\begin{equation}
+\delta\dot I = -\frac{1}{\tau}\,\delta I + \frac{K_I}{\tau}\,(u+d).
+\end{equation}
+
+On écrit les trois équations en faisant apparaître toutes les variables d'état :
+\[
+\begin{aligned}
+\delta\dot I &= -\tfrac{1}{\tau}\,\delta I &&+\; 0\cdot\delta z &&+\; 0\cdot\delta\dot z &&+\; \tfrac{K_I}{\tau}\,u &&+\; \tfrac{K_I}{\tau}\,d && \text{(bobine)}\\[2pt]
+\tfrac{d}{dt}\,\delta z &= \phantom{-}0\cdot\delta I &&+\; 0\cdot\delta z &&+\; 1\cdot\delta\dot z &&+\; 0\cdot u &&+\; 0\cdot d && \text{(définition de la vitesse)}\\[2pt]
+\tfrac{d}{dt}\,\delta\dot z &= \phantom{-}a_I\,\delta I &&+\; a_z\,\delta z &&+\; 0\cdot\delta\dot z &&+\; 0\cdot u &&+\; 0\cdot d && \text{(mécanique, question 1b)}
+\end{aligned}
+\]
+
+Avec $x=[\delta I\ \ \delta z\ \ \delta\dot z]^\top$ et $u=\delta U$, on obtient le modèle
+$\dot x = Ax + Bu + B_d d$, $y = Cx$, avec :
+\begin{equation}
+A=\begin{bmatrix} -1/\tau & 0 & 0\\ 0 & 0 & 1\\ a_I & a_z & 0 \end{bmatrix},\qquad
+B=B_d=\begin{bmatrix} K_I/\tau\\ 0\\ 0 \end{bmatrix},\qquad
+C=\begin{bmatrix} 0 & \beta & 0 \end{bmatrix}.
+\label{eq:ABC}
+\end{equation}
+La perturbation $d$ s'ajoute à la commande dans la tension $U=U_0+u+d$ : elle agit au même endroit et avec le même gain que $u$, d'où $B_d=B$.
+
+\paragraph{c) Modèle de synthèse.} Numériquement :
+\begin{equation}
+A=\begin{bmatrix} -1000 & 0 & 0\\ 0 & 0 & 1\\ 20 & 1600 & 0 \end{bmatrix},\qquad
+B=B_d=\begin{bmatrix} 100\\ 0\\ 0 \end{bmatrix},\qquad
+C=\begin{bmatrix} 0 & 4000 & 0 \end{bmatrix}.
+\label{eq:ABCnum}
+\end{equation}
+
+\subsection{Analyse en boucle ouverte}
+\paragraph{a) Fonction de transfert.}
+Avec \texttt{zpk(sys)}, on obtient
+\begin{equation}
+\label{eq:G}
+G(p) = C\,(pI-A)^{-1}B = \frac{8\cdot10^{6}}{(p+1000)(p-40)(p+40)} ,
+\end{equation}
+soit trois pôles, $-1000$, $-40$ et $+40$~rad/s, aucun zéro, et un gain
+statique $G(0) = -5$.
+
+\paragraph{b) Stabilité.}
+Le pôle $-1000 = -1/\tau$ correspond à la dynamique de la bobine.
+Les pôles $\pm 40 = \pm\sqrt{a_z}$ viennent de la mécanique. Le pôle $+40$~rad/s étant à partie réelle positive, le système est \textbf{instable en boucle ouverte} (divergence en $e^{40t}$, constante de temps \SI{25}{ms}).
+Le gain statique $G(0)=-5$ n'a donc pas de sens physique : l'équilibre correspondant n'est jamais atteint sans commande.
+
+\paragraph{c) Commandabilité et observabilité.}
+Avec le critère de rang de Kalman,
+\[
+\operatorname{rang}\begin{bmatrix} B & AB & A^2B \end{bmatrix} = 3,
+\qquad
+\operatorname{rang}\begin{bmatrix} C \\ CA \\ CA^2 \end{bmatrix} = 3 = n .
+\]
+Le système est commandable et observable. On peut donc placer tous ses
+pôles par retour d'état et reconstruire $\delta I$ et $\delta\dot z$ à partir de la seule mesure $y$ (partie~\ref{sec:kalman}).
+
+\subsection{Modèle de perturbation et modèle augmenté}
+Le biais $d$ est supposé constant, ce qui s'écrit $\dot d = 0$.
+On l'ajoute à l'état en posant $x_a = \begin{bmatrix} x \\ d \end{bmatrix}$.
+
+
+On dérive chaque bloc de $x_a$ :
+\begin{align*}
+\dot x &= A\,x + B\,u + B_d\,d
+        && \text{(modèle de synthèse, question~1)}\\
+\dot d &= 0\cdot x + 0\cdot d + 0\cdot u
+        && \text{(modèle de perturbation)}\\
+y      &= C\,x + 0\cdot d .
+\end{align*}
+Sous forme matricielle par blocs, cela donne
+\begin{equation}
+\label{eq:augmente}
+\underbrace{\begin{bmatrix} \dot x \\ \dot d \end{bmatrix}}_{\dot x_a}
+=
+\underbrace{\begin{bmatrix} A & B_d \\ 0_{1\times3} & 0 \end{bmatrix}}_{A_a}
+\underbrace{\begin{bmatrix} x \\ d \end{bmatrix}}_{x_a}
++
+\underbrace{\begin{bmatrix} B \\ 0 \end{bmatrix}}_{B_a} u ,
+\qquad
+y = \underbrace{\begin{bmatrix} C & 0 \end{bmatrix}}_{C_a} x_a .
+\end{equation}
+La perturbation n'est plus une entrée : elle fait partie de l'état, et la
+dernière colonne de $A_a$ (qui contient $B_d$) dit comment elle agit sur $x$.
+
+Valeurs numériques :
+\[
+A_a=\begin{bmatrix}
+-1000 & 0 & 0 & 100\\
+0 & 0 & 1 & 0\\
+20 & 1600 & 0 & 0\\
+0 & 0 & 0 & 0
+\end{bmatrix},\qquad
+B_a=\begin{bmatrix} 100\\0\\0\\0 \end{bmatrix},\qquad
+C_a=\begin{bmatrix} 0 & 4000 & 0 & 0 \end{bmatrix}.
+\]
+
+Les valeurs propres de $A_a$ sont celles de $A$ plus un pôle en $0$,
+qui correspond à la perturbation constante. Le modèle augmenté est
+observable ($\operatorname{rang} = 4$) : on peut donc \emph{estimer} $d$ à
+partir de $y$. En revanche, il n'est pas commandable
+($\operatorname{rang} = 3$), ce qui est normal puisque $u$ n'agit pas sur $d$.

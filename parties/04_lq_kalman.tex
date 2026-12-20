@@ -1,0 +1,122 @@
+\section{Commande LQ + filtre de Kalman}\label{sec:lqkalman}
+
+\subsection{Régulateur LQ + filtre de Kalman et boucle fermée}
+La commande utilise désormais l'état estimé :
+$u = -K\hat x + K_r r$, avec $\hat x$ fourni par le filtre de Kalman
+alimenté par $y_m = y + v$.
+
+\paragraph{a) Forme d'état du régulateur:}
+On part de l'équation de l'observateur
+\[
+\dot{\hat x} = A\hat x + B u + L\,(y_m - C\hat x)
+\]
+et on y remplace la loi de commande $u = -K\hat x + K_r r$ :
+\[
+\dot{\hat x} = A\hat x + B\,(-K\hat x + K_r r) + L y_m - LC\hat x
+= (A - BK - LC)\,\hat x + BK_r\, r + L\, y_m .
+\]
+En regroupant les entrées $\begin{bmatrix} r & y_m\end{bmatrix}^{\top}$ :
+\begin{equation}
+\label{eq:reg1}
+\dot{\hat x} = \underbrace{(A-BK-LC)}_{A_c}\hat x
++ \underbrace{\begin{bmatrix} BK_r & L \end{bmatrix}}_{B_c}
+\begin{bmatrix} r \\ y_m \end{bmatrix},
+\qquad
+u = \underbrace{-K}_{C_c}\,\hat x
++ \underbrace{\begin{bmatrix} K_r & 0 \end{bmatrix}}_{D_c}
+\begin{bmatrix} r \\ y_m \end{bmatrix}.
+\end{equation}
+
+\paragraph{b) Boucle fermée et pôles:}
+Dans les coordonnées $(x,\hat x)$, avec $y_m = Cx + v$, on obtient la
+représentation d'état du rappel (6 états, entrées $r,d,v$, sorties
+$y,u$). Ses pôles sont comparés à ceux de $A-BK$ et de $A-LC$ dans le
+tableau~\ref{tab:poles_bf1}.
+\begin{table}[H]
+\centering
+\caption{Pôles de la boucle fermée LQ + filtre de Kalman.}
+\label{tab:poles_bf1}
+\begin{tabular}{lc}
+\toprule
+Origine & Pôles \\
+\midrule
+Retour d'état ($A-BK$)  & $-1000{,}1$ ; \ $-93{,}7 \pm 85{,}5\,j$ \\
+Observateur ($A-LC$)    & $-1294$ ; \ $-603 \pm 836\,j$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+Les 6 pôles de la boucle fermée sont exactement la réunion des pôles du
+retour d'état et de ceux de l'observateur. Avec l'erreur $\varepsilon = x - \hat x$, on a en effet :
+\[
+\dot x = (A-BK)\,x + BK\,\varepsilon + BK_r r + B_d d,
+\qquad
+\dot\varepsilon = (A-LC)\,\varepsilon + B_d d - L v ,
+\]
+soit, dans les coordonnées $(x,\varepsilon)$,
+\[
+\frac{d}{dt}\begin{bmatrix} x\\ \varepsilon\end{bmatrix}
+= \begin{bmatrix} A-BK & BK \\ 0 & A-LC \end{bmatrix}
+\begin{bmatrix} x\\ \varepsilon\end{bmatrix} + \cdots
+\]
+La matrice est triangulaire par blocs : ses valeurs propres sont celles
+de $A-BK$ et de $A-LC$. On peut donc régler la commande et l'observateur
+indépendamment.
+
+\paragraph{c) Construction avec \texttt{connect}:}
+On relie le procédé, le régulateur~\eqref{eq:reg1} et le sommateur
+$y_m = y + v$ (\texttt{sumblk}) par leurs signaux nommés.
+\texttt{pole(BF1)} redonne les mêmes 6 pôles, ce qui valide les deux
+constructions.
+
+
+\subsection{Simulation de la commande LQ + filtre de Kalman}
+\paragraph{a) Simulation sans bruit :}
+Les deux représentations de la question~9 donnent la même réponse
+(écart maximal nul). Les indicateurs sont comparés à ceux du retour
+d'état de la question~6 dans le tableau~\ref{tab:Q10}.
+\begin{table}[H]
+\centering
+\caption{Retour d'état (état mesuré) et LQ + filtre de Kalman.}
+\label{tab:Q10}
+\begin{tabular}{lcc}
+\toprule
+ & Retour d'état (Q6) & LQ + Kalman (Q10) \\
+\midrule
+$t_r$                       & \SI{25,3}{ms} & \SI{25,3}{ms} \\
+$D$                         & \SI{3,2}{\%}  & \SI{3,2}{\%} \\
+$\max|u|$                   & \SI{2,01}{V}  & \SI{2,01}{V} \\
+Erreur statique sous $d$    & \SI{0,050}{V} & \SI{0,069}{V} \\
+\bottomrule
+\end{tabular}
+\end{table}
+La réponse à la consigne est strictement identique. Avec
+$\hat x(0)=x(0)=0$, l'erreur d'estimation obéit à
+$\dot\varepsilon = (A-LC)\,\varepsilon + B_d d - Lv$ : sans
+perturbation ni bruit, elle reste nulle, car la consigne agit de la
+même façon sur le procédé et sur l'observateur.
+En revanche, l'erreur due à $d$ passe de \SI{0,050}{V} à \SI{0,069}{V},
+valeur égale au gain statique théorique de $d$ vers $y$. Le biais
+d'estimation mis en évidence à la question~8c dégrade la compensation.
+
+\paragraph{b) Simulation avec bruit de mesure:}
+Sur $t\in[0{,}2\,;\,0{,}5]$~s (figure~\ref{fig:Q10}) :
+\[
+\sigma_u \approx \SI{0,49}{V}, \qquad \sigma_y \approx \SI{0,012}{V}.
+\]
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q10.pdf}
+\caption{LQ + filtre de Kalman : sortie et commande, avec et sans bruit.}
+\label{fig:Q10}
+\end{figure}
+L'exigence $\sigma_u < \SI{1}{V}$ est respectée. La valeur théorique
+fournie par \texttt{covar} (\SI{0,66}{V}) est plus élevée : elle
+suppose un bruit blanc d'intensité $\sigma_v^2 T_e$, alors que le bruit
+simulé est maintenu pendant $T_e$, ce qui atténue ses hautes fréquences.
+Comme la boucle est rapide, cet écart est sensible, et la formule
+surestime $\sigma_u$. La sortie, elle, reste peu bruitée
+($\sigma_y < \sigma_v$).
+
+\paragraph{c) Conclusion:}
+Le filtre de Kalman permet de commander le système à partir de la seule mesure de position, sans dégrader la réponse à la consigne, et avec un bruit de commande acceptable. Il reste toutefois une erreur statique sous perturbation, et elle est même aggravée par le biais
+d'estimation. Par ailleurs, les marges de robustesse du LQ ne sont plus garanties une fois l'observateur ajouté.

@@ -1,0 +1,265 @@
+\section{Observateur augmenté et commande LQ + observateur augmenté}\label{sec:augmente}
+
+\subsection{Synthèse de l'observateur augmenté}
+L'observateur est construit sur le modèle augmenté de la question~3 :
+\[
+\dot{\hat x}_a = A_a\hat x_a + B_a u + L_a\,(y_m - C_a\hat x_a),
+\qquad \hat x_a = \begin{bmatrix} \hat x \\ \hat d \end{bmatrix}.
+\]
+Pour le réglage seulement, on écrit $\dot d = w_d$, où $w_d$ représente
+la vitesse de variation de $d$.
+
+\paragraph{a) Pondération de la perturbation:} le biais peut varier de $d_{\max} = \SI{1}{V}$ en $T_d = \SI{10}{ms}$ :
+\[
+W_d = \left(\frac{d_{\max}}{T_d}\right)^{2} = \left(\frac{1}{0{,}01}\right)^{2}
+= \num{e4}~\si{V^2/s^2},
+\qquad
+\frac{W_d}{V} \approx \num{1,18e7}.
+\]
+
+\paragraph{b) Gain et pôles de l'observateur augmenté:} avec $G_a = \begin{bmatrix} B & 0 \\ 0 & 1\end{bmatrix}$ et
+$W_a = \operatorname{diag}(W, W_d)$, \texttt{lqe} donne
+\[
+L_a \approx \begin{bmatrix} 3432 \\ 0{,}380 \\ 288{,}5 \\ 3436 \end{bmatrix},
+\qquad
+\operatorname{spec}(A_a - L_aC_a) \approx
+\{-1294 ;\ -603 \pm 836\,j ;\ -20\}.
+\]
+Les trois premiers pôles sont pratiquement ceux de $A-LC$
+(question~7). Le pôle supplémentaire, $-20$~rad/s, est associé à
+l'estimation de $d$. Sa constante de temps est
+\[
+\tau_d = \frac{1}{20} = \SI{50}{ms}.
+\]
+Ce pôle est nettement plus lent que ceux du retour d'état
+(\SI{127}{rad/s}) : il fixera la vitesse de rejet de la perturbation.
+
+\paragraph{c) Estimation de la perturbation:} on reprend l'essai de la question~3.8c ($d = \SI{0,1}{V}$, sans bruit).
+La figure~\ref{fig:Q11} montre que $\hat d \to d$ : l'estimation
+n'est plus biaisée.
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q11.pdf}
+\caption{Estimation de la perturbation par l'observateur augmenté.}
+\label{fig:Q11}
+\end{figure}
+Le temps de réponse à \SI{5}{\%} de $\hat d$ vaut \SI{152}{ms}, soit
+environ $3\tau_d$, comme attendu pour un premier ordre dominant.
+
+\subsection{Loi de commande avec compensation de la perturbation}
+La commande utilise l'état et la perturbation estimés :
+$u = -K\hat x - K_d\hat d + K_r r$.
+
+\paragraph{a) Calcul de $K_d$ :}
+En régime permanent, l'estimation a convergé ($\hat x = x$,
+$\hat d = d$), donc
+\[
+\dot x = (A-BK)\,x + BK_r\,r + (B_d - BK_d)\,d = 0
+\]
+\[
+\Longrightarrow\quad
+y_\infty = -C(A-BK)^{-1}BK_r\,r \;-\; C(A-BK)^{-1}(B_d - BK_d)\,d .
+\]
+Le premier terme vaut $r$ grâce à $K_r$. Pour que l'effet statique de
+$d$ soit nul, il faut annuler le second terme :
+\[
+C(A-BK)^{-1}(B_d - BK_d) = 0
+\quad\Longrightarrow\quad
+K_d = \big[C(A-BK)^{-1}B\big]^{-1}\, C(A-BK)^{-1}B_d .
+\]
+Ici $B_d = B$, donc
+\[
+\boxed{K_d = 1}.
+\]
+
+\paragraph{b) Interprétation :}
+Avec $K_d = 1$, la tension appliquée vaut
+\[
+U = U_0 + u + d = U_0 - K\hat x + K_r r + (d - \hat d).
+\]
+La commande «soustrait le biais estimé» : dès que $\hat d = d$,
+la perturbation est exactement annulée à l'entrée du procédé. Comme
+elle agit au même endroit que la commande ($B_d = B$), la compensation n'est pas seulement statique : elle est totale, à tout instant, comme une action intégrale « cachée » dans l'observateur. L'estimateur de $d$ intègre l'écart de mesure, et la commande le retranche.
+
+
+\subsection{Boucle fermée sous forme d'état et principe de séparation}
+On note $K_a = \begin{bmatrix} K & K_d \end{bmatrix}$, de sorte que
+$u = -K_a\hat x_a + K_r r$, et l'on définit l'erreur d'estimation
+$\varepsilon_a = x_a - \hat x_a$.
+
+\paragraph{a) Boucle fermée dans les coordonnées $(x,\hat x_a)$:}
+on construit la représentation d'état du rappel (7 états, entrées
+$r,d,v$), puis la même boucle avec \texttt{connect}. Les deux donnent
+les mêmes 7 pôles :
+\[
+\underbrace{-1000{,}1 \ ;\ -93{,}7 \pm 85{,}5\,j}_{\text{pôles de } A-BK}
+\qquad
+\underbrace{-1294 \ ;\ -603 \pm 836\,j \ ;\ -20}_{\text{pôles de } A_a-L_aC_a}
+\]
+
+\paragraph{b) Coordonnées $(x,\varepsilon_a)$ et principe de séparation.}
+Dans ces coordonnées,
+\[
+A_{bf} = \begin{bmatrix} A-BK & BK_a \\ 0 & A_a - L_aC_a \end{bmatrix}.
+\]
+Le calcul numérique confirme que le bloc en bas à gauche est nul :
+$A_{bf}$ est triangulaire par blocs. Ses valeurs propres sont donc
+exactement la réunion de celles de $A-BK$ et de $A_a-L_aC_a$, ce que
+vérifie \texttt{eig(Abf)}.
+
+\textbf{Principe de séparation :} les pôles de la boucle fermée
+observateur + commande sont ceux du retour d'état seul et ceux de
+l'observateur seul. On peut donc synthétiser $K$ (LQ) et $L_a$
+(Kalman) indépendamment l'un de l'autre.
+
+\paragraph{c) Lecture des matrices d'entrée.}
+\begin{itemize}
+  \item \textbf{Consigne:} elle entre par
+        $\begin{bmatrix} BK_r \\ 0 \end{bmatrix}$ : elle n'excite pas
+        l'erreur d'estimation. Si $\varepsilon_a(0)=0$, l'erreur reste
+        nulle, et le transfert de $r$ vers $y$ est celui du retour
+        d'état seul :
+        \[
+        \frac{Y(p)}{R(p)} = C\,\big(pI-(A-BK)\big)^{-1}BK_r .
+        \]
+        Les pôles de l'observateur sont non commandables depuis
+        $r$, ils disparaissent du transfert. La réponse à la consigne sera donc celle de la question~6.
+        \vspace{0.2cm}
+
+  \item \textbf{Perturbation.} Numériquement, $B_d - BK_d = 0$ (car
+        $B_d = B$ et $K_d = 1$) : $d$ n'agit plus directement sur $x$.
+        Un échelon de $d$ n'intervient que par sa dérivée $\dot d$
+        (une impulsion), qui entre dans la composante « $d$ » de
+        $\varepsilon_a$. L'erreur $d - \hat d$ évolue alors selon
+        $A_a - L_aC_a$ et ne perturbe $x$ qu'à travers le terme
+        $BK_a\varepsilon_a$.
+\end{itemize}
+
+\vspace{0.5cm}
+Le rejet d'un échelon de perturbation est donc gouverné par la
+dynamique de l'observateur augmenté, et surtout par son pôle
+le plus lent, $-20$~rad/s ($\tau_d = \SI{50}{ms}$).%, filtré ensuite par la dynamique du retour d'état. L'erreur statique due à $d$ est nulle, puisque $\varepsilon_a \to 0$.
+
+\subsection{Forme d'état du régulateur LQ + observateur augmenté}
+Le régulateur a pour état $\hat x_a$, pour entrées
+$\begin{bmatrix} r & y_m\end{bmatrix}^{\top}$ et pour sortie $u$ :
+\[
+\dot{\hat x}_a = A_c\hat x_a + B_c\begin{bmatrix} r\\ y_m\end{bmatrix},
+\qquad
+u = C_c\hat x_a + D_c\begin{bmatrix} r\\ y_m\end{bmatrix},
+\]
+avec $A_c = A_a - B_aK_a - L_aC_a$, $B_c = \begin{bmatrix} B_aK_r & L_a\end{bmatrix}$,
+$C_c = -K_a$ et $D_c = \begin{bmatrix} K_r & 0 \end{bmatrix}$.
+
+\paragraph{a) Valeurs numériques :}
+\[
+A_c \approx \begin{bmatrix}
+-1188 & \num{-1,463e7} & \num{-1,025e4} & 0\\
+0 & -1519 & 1 & 0\\
+20 & \num{-1,153e6} & 0 & 0\\
+0 & \num{-1,375e7} & 0 & 0
+\end{bmatrix},
+\qquad
+B_c \approx \begin{bmatrix}
+201 & 3432\\
+0 & 0{,}380\\
+0 & 288{,}5\\
+0 & 3436
+\end{bmatrix},
+\]
+\[
+C_c \approx \begin{bmatrix} -1{,}875 & -8990 & -102{,}5 & -1 \end{bmatrix},
+\qquad
+D_c \approx \begin{bmatrix} 2{,}01 & 0 \end{bmatrix}.
+\]
+
+\paragraph{b) Valeurs propres et dernière colonne:}
+\[
+\operatorname{spec}(A_c) \approx \{\,0 \ ;\ -1468 \ ;\ -619 \pm 980\,j\,\}.
+\]
+La dernière colonne de $A_c$ est \textbf{nulle}. Elle vaut en effet
+\[
+\begin{bmatrix} B_d \\ 0\end{bmatrix} - B_a K_d - L_a\cdot 0
+= \begin{bmatrix} B_d - BK_d \\ 0 \end{bmatrix} = 0
+\quad (B_d = B,\ K_d = 1),
+\]
+car $C_a$ a un $0$ en dernière position. Aucune équation du régulateur
+ne dépend donc de $\hat d$, et la dernière ligne donne
+\[
+\dot{\hat d} = L_{a,4}\,\big(y_m - C\hat x\big)
+\quad\Longrightarrow\quad
+\hat d(t) = L_{a,4}\int_0^t \big(y_m - C\hat x\big)\,d\tau .
+\]
+$\hat d$ est l'intégrale de l'écart de prédiction : la valeur propre
+nulle est un intégrateur pur. Le régulateur LQ + observateur
+augmenté contient donc une action intégrale, et c'est elle qui
+garantit une erreur statique nulle face à une perturbation constante.
+
+\textbf{Remarque :} les valeurs propres de $A_c$ sont celles du
+régulateur seul, pas celles de la boucle fermée. Elles n'ont pas besoin d'être stables : la stabilité est assurée en boucle fermée.
+
+\subsection{Simulation de la commande LQ + observateur augmenté}
+On applique le scénario de la question~10 à la boucle fermée de la
+question~13a. Les deux représentations donnent la même réponse
+(écart nul).
+
+\paragraph{a) Simulation sans bruit.}
+La figure~\ref{fig:Q15} montre $y$, $u$ et $\hat d$. Les indicateurs
+sont comparés à la commande LQ + filtre de Kalman dans le
+tableau~\ref{tab:Q15}.
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q15.pdf}
+\caption{LQ + observateur augmenté : sortie, commande, comparaison avec
+LQ + Kalman, et estimation de $d$.}
+\label{fig:Q15}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Comparaison des deux commandes avec observateur.}
+\label{tab:Q15}
+\begin{tabular}{lcc}
+\toprule
+ & LQ + Kalman (Q10) & LQ + obs. augmenté (Q15) \\
+\midrule
+$t_r$                   & \SI{25,3}{ms}  & \SI{25,3}{ms} \\
+$D$                     & \SI{3,2}{\%}   & \SI{3,2}{\%} \\
+$\max|u|$               & \SI{2,01}{V}   & \SI{2,01}{V} \\
+Effet de $d$ sur $y$    & \SI{0,069}{V} (permanent) & \SI{0,053}{V} (pic, transitoire) \\
+$y$ final               & \num{1,069}    & \num{1,000} \\
+$\sigma_u$              & \SI{0,49}{V}   & \SI{0,55}{V} \\
+$\sigma_y$              & \SI{0,012}{V}  & \SI{0,013}{V} \\
+\bottomrule
+\end{tabular}
+\end{table}
+La réponse à la consigne est identique : comme prévu à la
+question~13c, $r$ n'excite pas l'erreur d'estimation. Face à la
+perturbation, $y$ s'écarte au plus de \SI{0,053}{V}, puis revient
+exactement à la consigne, alors que l'erreur restait permanente avec
+le filtre de Kalman seul. Le retour se fait en quelques
+$\tau_d = \SI{50}{ms}$, au rythme de l'estimation $\hat d \to d$.
+
+\paragraph{b) Simulation avec bruit de mesure.}
+Sur $t\in[0{,}2\,;\,0{,}5]$~s, on obtient $\sigma_u \approx \SI{0,55}{V}$
+(valeur théorique \SI{0,74}{V}) et $\sigma_y \approx \SI{0,013}{V}$.
+Le bruit de commande augmente légèrement : l'intégrateur ajoute un
+gain sur la mesure. Comme à la question~10, la valeur théorique
+surestime $\sigma_u$, car elle suppose un bruit blanc alors que le
+bruit simulé est maintenu sur $T_e$.
+
+\paragraph{c) Respect du cahier des charges.}
+\begin{itemize}
+  \item Dépassement ($\SI{3,2}{\%} < \SI{25}{\%}$) et temps de réponse
+        ($\SI{25}{ms} < \SI{0,15}{s}$) : respectés.
+  \item Erreur statique nulle sous perturbation : \textbf{respectée},
+        grâce à l'action intégrale.
+  \item Bruit de commande ($\sigma_u \approx \SI{0,55}{V} < \SI{1}{V}$) :
+        respecté.
+  \item $|u| < \SI{2}{V}$ : \textbf{tout juste dépassé}
+        ($\SI{2,01}{V}$, atteint à $t=0$ car $u(0) = K_r r$).
+  \item Marges de stabilité : non encore vérifiées
+        (partie~\ref{sec:marges}).
+\end{itemize}
+Le cahier des charges est donc presque respecté. Il reste à réduire
+légèrement la commande et à vérifier la robustesse : c'est l'objet
+de la partie~VI.
