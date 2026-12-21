@@ -1,8 +1,101 @@
 \chapter{Marges de stabilité et amélioration du réglage}\label{sec:marges}
 
 \section{Marges des trois commandes}
+On ouvre la boucle à l'entrée du procédé :
+$L_{LQ}(p) = K(pI-A)^{-1}B$ et $L_{LQG}(p) = K_y(p)G(p)$.
 
+\paragraph{a)} Le principe de séparation ne concerne que les pôles de
+la boucle fermée. En LQG, la boucle passe par l'observateur, dont la
+dynamique s'ajoute : $L_{LQG} \neq L_{LQ}$, et les garanties du LQ
+(gain $]1/2\,;+\infty[$, phase $\geq 60^\circ$) sont perdues.
+
+\paragraph{b)} Résultats de \texttt{allmargin} (tableau~\ref{tab:marges}).
+\begin{table}[H]
+\centering
+\caption{Marges des trois commandes ($u_{\max}=\SI{2}{V}$).}
+\label{tab:marges}
+\begin{tabular}{lccc}
+\toprule
+ & LQ & LQ + Kalman & LQ + obs. augmenté \\
+\midrule
+$]k_{\min}\,;\,k_{\max}[$ & $]0{,}09\,;\,+\infty[$ & $]0{,}12\,;\,5{,}17[$ & $]0{,}20\,;\,4{,}75[$ \\
+Marge de phase  & \ang{64,7} & \ang{48,1} & \ang{45,6} \\
+Marge de retard & \SI{5,7}{ms} & \SI{5,0}{ms} & \SI{4,4}{ms} \\
+\bottomrule
+\end{tabular}
+\end{table}
+Le LQ a bien ses marges théoriques. Chaque observateur ajouté les réduit.
+
+\paragraph{c)} Les trois commandes respectent $k\in[0{,}6\,;\,2]$ et
+une marge de retard $> \SI{3}{ms}$. Avec $\sigma_v=\SI{0,0291}{V}$,
+$\sigma_u \approx \SI{0,55}{V}$ est aussi correct. Seule $|u|<\SI{2}{V}$
+n'est pas tenue ($\SI{2,01}{V}$). Il faut donc réduire $u_{\max}$ (Q17).
 
 \section{Amélioration du réglage}
+\paragraph{a)} On diminue $u_{\max}$ ($R = 1/u_{\max}^2$), avec $L_a$
+inchangé (tableau~\ref{tab:Q17}).
+\begin{table}[H]
+\centering
+\caption{Influence de $u_{\max}$ sur le régulateur LQ + observateur augmenté.}
+\label{tab:Q17}
+\begin{tabular}{cccccccc}
+\toprule
+$u_{\max}$ (V) & $t_r$ (ms) & $D$ (\%) & $\max|u|$ (V) & $\sigma_u$ (V) & $]k_{\min};k_{\max}[$ & Phase & Retard (ms) \\
+\midrule
+2    & 25 & 3,2 & 2,01 & 0,74 & ]0,20 ; 4,7[ & \ang{46} & 4,4 \\
+1    & 37 & 2,2 & 1,02 & 0,55 & ]0,26 ; 5,9[ & \ang{48} & 6,0 \\
+0,5  & 55 & 1,0 & 0,54 & 0,43 & ]0,33 ; 7,2[ & \ang{50} & 7,8 \\
+0,35 & 68 & 0,4 & 0,40 & 0,39 & ]0,36 ; 7,7[ & \ang{50} & 8,7 \\
+0,25 & 80 & 0,1 & 0,32 & 0,36 & ]0,39 ; 8,2[ & \ang{50} & 9,4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Réduire $u_{\max}$ ralentit la réponse, mais diminue la commande et le
+bruit, et améliore les marges.
+
+\paragraph{b)} Seul $u_{\max}=\SI{2}{V}$ viole le cahier des charges
+($|u|=\SI{2,01}{V}$). On retient donc $u_{\max}=\SI{1}{V}$ :
+\[
+K \approx \begin{bmatrix} 1{,}395 & 4991 & 74{,}6 \end{bmatrix},\qquad
+K_r \approx 1{,}02,\qquad
+\operatorname{spec}(A-BK) \approx \{-1000 \,;\, -69{,}7 \pm 57{,}4\,j\}.
+\]
 
 \section{Simulation du régulateur final}
+\paragraph{a)} Régulateur final ($u_{\max}=\SI{1}{V}$) comparé au
+réglage initial (tableau~\ref{tab:Q18}, figure~\ref{fig:Q18}).
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q18.pdf}
+\caption{Régulateur final et réglage initial : sortie et commande.}
+\label{fig:Q18}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Réglage initial et réglage final.}
+\label{tab:Q18}
+\begin{tabular}{lcc}
+\toprule
+ & $u_{\max}=\SI{2}{V}$ (Q15) & $u_{\max}=\SI{1}{V}$ (final) \\
+\midrule
+$t_r$                  & \SI{25}{ms}   & \SI{37}{ms} \\
+$D$                    & \SI{3,2}{\%}  & \SI{2,2}{\%} \\
+$\max|u|$              & \SI{2,01}{V}  & \SI{1,02}{V} \\
+Pic d'erreur dû à $d$  & \SI{0,053}{V} & \SI{0,086}{V} \\
+$y$ final              & 1,000         & 1,000 \\
+$\sigma_u$ (simulé / théorique) & 0,55 / \SI{0,74}{V} & 0,41 / \SI{0,55}{V} \\
+$\sigma_y$             & \SI{0,013}{V} & \SI{0,012}{V} \\
+$]k_{\min}\,;\,k_{\max}[$ & $]0{,}20\,;\,4{,}75[$ & $]0{,}26\,;\,5{,}93[$ \\
+Marge de phase         & \ang{45,6}    & \ang{48,0} \\
+Marge de retard        & \SI{4,4}{ms}  & \SI{6,0}{ms} \\
+\bottomrule
+\end{tabular}
+\end{table}
+Le réglage final est un peu plus lent et rejette $d$ moins vite (pic
+plus élevé), mais il divise la commande par deux, réduit le bruit sur
+$u$ et améliore les marges.
+
+\paragraph{b)} Toutes les exigences sont respectées : $D<\SI{25}{\%}$,
+$t_r<\SI{0,15}{s}$, $|u|<\SI{2}{V}$, erreur statique nulle,
+$\sigma_u<\SI{1}{V}$, stabilité pour $k\in[0{,}6\,;\,2]$ et marge de
+retard $>\SI{3}{ms}$.
