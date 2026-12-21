@@ -1,3 +1,65 @@
-\section{Autres points de fonctionnement}\label{sec:autres}
+\chapter{Autres points de fonctionnement}\label{sec:autres}
 
-\subsection{Test du régulateur final $z_{eq} = \pm2{,}5$ mm}
+\section{Test du régulateur final $z_{eq} = \pm2{,}5$ mm}
+Le régulateur final, synthétisé en $z_{eq}=0$, est testé sans
+modification sur les modèles linéarisés en $z_{eq}=\pm\SI{2,5}{mm}$.
+
+\paragraph{a)} Avec $e = e_f - z_{eq}$, la question~1 donne
+\[
+I_0 = \frac{g\,e^2}{c/m},\quad U_0 = \frac{I_0}{K_I},\quad
+a_I = \frac{g}{I_0},\quad a_z = \frac{2g}{e},\quad
+p_{\text{instable}} = \sqrt{\frac{2g}{e}} .
+\]
+\begin{table}[H]
+\centering
+\caption{Points de fonctionnement.}
+\label{tab:Q20a}
+\begin{tabular}{cccc}
+\toprule
+$z_{eq}$ & $I_0$ & $U_0$ & Pôle instable \\
+\midrule
+\SI{-2,5}{mm} & \SI{0,72}{A} & \SI{7,2}{V} & \SI{36,5}{rad/s} \\
+\SI{0}{mm}    & \SI{0,50}{A} & \SI{5,0}{V} & \SI{40,0}{rad/s} \\
+\SI{+2,5}{mm} & \SI{0,32}{A} & \SI{3,2}{V} & \SI{44,7}{rad/s} \\
+\bottomrule
+\end{tabular}
+\end{table}
+Plus la bille est proche de l'aimant, plus le pôle instable est rapide.
+
+\paragraph{b) et c)} Résultats sans bruit, marges et $\sigma_u$
+(tableau~\ref{tab:Q20}, figure~\ref{fig:Q20}).
+\begin{table}[H]
+\centering
+\small
+\caption{Régulateur final en $z_{eq}=\pm\SI{2,5}{mm}$.}
+\label{tab:Q20}
+\begin{tabular}{lcc}
+\toprule
+ & $z_{eq}=\SI{-2,5}{mm}$ & $z_{eq}=\SI{+2,5}{mm}$ \\
+\midrule
+$t_r$ ; $D$              & \SI{78}{ms} ; \SI{13,3}{\%} & \SI{52}{ms} ; \SI{0}{\%} \\
+$\max|u|$ ; pic sous $d$ & \SI{1,02}{V} ; \SI{0,094}{V} & \SI{1,02}{V} ; \SI{0,077}{V} \\
+$y$ final                & 1,000 & 1,000 \\
+$]k_{\min};k_{\max}[$    & $]0{,}33\,;\,8{,}54[$ & $]0{,}19\,;\,3{,}80[$ \\
+Phase ; retard           & \ang{41,7} ; \SI{7,3}{ms} & \ang{50,3} ; \SI{4,1}{ms} \\
+$\sigma_u$               & \SI{0,54}{V} & \SI{0,56}{V} \\
+\midrule
+Réglage initial : retard & \SI{5,5}{ms} & \SI{2,9}{ms} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q20.pdf}
+\caption{Régulateur final en $z_{eq}=-2{,}5$, $0$ et $+2{,}5$~mm.}
+\label{fig:Q20}
+\end{figure}
+Le cahier des charges est respecté aux deux points. Avec le réglage
+initial ($u_{\max}=\SI{2}{V}$), la marge de retard en $+\SI{2,5}{mm}$
+tombe à \SI{2,9}{ms} $< \SI{3}{ms}$ : il ne conviendrait pas.
+
+\paragraph{d)} Avec LQ + filtre de Kalman, on obtient
+$y(t_d) = 1{,}053$ et $y_\infty = 1{,}186$ en $-\SI{2,5}{mm}$, puis
+$y(t_d)=0{,}952$ et $y_\infty = 1{,}072$ en $+\SI{2,5}{mm}$. Sans
+intégrateur, l'erreur de modèle crée déjà une erreur statique, que
+$d$ aggrave. L'intégrateur de l'observateur augmenté compense les deux.

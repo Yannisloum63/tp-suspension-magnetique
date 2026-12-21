@@ -1,2 +1,26 @@
-\section*{Conclusion}
-\addcontentsline{toc}{section}{Conclusion}
+\chapter*{Conclusion}
+\addcontentsline{toc}{chapter}{Conclusion}
+Ce TP a permis de construire pas à pas la commande d'un système
+instable, non linéaire et partiellement mesuré.
+
+Le retour d'état LQ, réglé par la méthode de Bryson, stabilise la bille
+avec de bonnes performances et des marges garanties, mais il suppose
+l'état mesuré et laisse une erreur statique sous perturbation. Le
+filtre de Kalman permet de se contenter de la seule mesure de position,
+sans changer la réponse à la consigne grâce au principe de séparation,
+mais au prix de marges plus faibles et d'une erreur sous $d$ aggravée
+par le biais d'estimation. L'observateur augmenté apporte l'action
+intégrale qui manquait : la perturbation est estimée puis compensée,
+et l'erreur statique s'annule.
+
+Le réglage initial ($u_{\max}=\SI{2}{V}$) dépassait légèrement la
+contrainte sur la commande. En réduisant $u_{\max}$ à \SI{1}{V}, on
+obtient un régulateur un peu plus lent, mais moins bruité et plus
+robuste, qui respecte l'ensemble du cahier des charges. Ce régulateur
+reste efficace sur le modèle non linéaire et en $z_{eq}=\pm\SI{2,5}{mm}$,
+où l'intégrateur compense aussi les erreurs de modèle.
+
+Deux limites apparaissent toutefois : la saturation de la tension
+provoque un emballement de l'intégrateur lors des grands sauts de
+consigne, qu'un dispositif anti-windup corrigerait, et les marges se
+réduisent quand la bille se rapproche de l'électroaimant.

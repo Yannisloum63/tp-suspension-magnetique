@@ -1,3 +1,53 @@
-\section{Simulation sur le modèle non linéaire}\label{sec:nonlin}
+\chapter{Simulation sur le modèle non linéaire}\label{sec:nonlin}
 
-\subsection{Simulation du modèle non linéaire en boucle fermée}
+\section{Simulation du modèle non linéaire en boucle fermée}
+Le modèle non linéaire est bouclé par le régulateur final, avec
+$U = U_{\text{repos}} + u$ saturée entre 0 et \SI{15}{V}
+($U_{\text{repos}}=\SI{4}{V}$, soit $d=\SI{-1}{V}$).
+
+\paragraph{a)} Résultats en fin de palier (figure~\ref{fig:Q19}) :
+\begin{table}[H]
+\centering
+\caption{Modèle non linéaire : erreur moyenne et $\hat d$ en fin de palier.}
+\label{tab:Q19}
+\begin{tabular}{cccc}
+\toprule
+Fin de palier & Position & Erreur moyenne & $\hat d$ \\
+\midrule
+\SI{0,4}{s} & \SI{0}{mm}    & \SI{-0,002}{V} & \SI{-1,00}{V} \\
+\SI{0,7}{s} & \SI{-2,5}{mm} & \SI{0,007}{V}  & \SI{-1,20}{V} \\
+\SI{1,0}{s} & \SI{+2,5}{mm} & \SI{0,057}{V}  & \SI{-1,23}{V} \\
+\SI{1,4}{s} & \SI{0}{mm}    & \SI{0,000}{V}  & \SI{-1,00}{V} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.0\linewidth]{figures/Q19.pdf}
+\caption{Modèle non linéaire : sortie, tension appliquée et $\hat d$.}
+\label{fig:Q19}
+\end{figure}
+
+En régime établi, $U$ vaut environ \SI{7,2}{V}, \SI{3,2}{V} et \SI{5}{V}
+en $z=\SI{-2,5}{mm}$, $\SI{+2,5}{mm}$ et $0$ : ce sont les tensions
+d'équilibre du modèle non linéaire.
+
+\paragraph{b)}
+\begin{itemize}
+  \item Les consignes sont bien suivies, y compris loin du point de
+        synthèse.
+  \item En $z=0$, $\hat d \to \SI{-1}{V}$ : le biais est bien estimé.
+        En $\pm\SI{2,5}{mm}$, $\hat d \approx \SI{-1,2}{V}$ : il absorbe
+        aussi l'erreur de linéarisation.
+  \item L'intégrateur annule donc l'erreur due au biais et aux
+        non-linéarités.
+  \item À $t=\SI{0,7}{s}$ (saut de \SI{5}{mm}), $U$ sature à
+        \SI{15}{V} puis \SI{0}{V}. L'observateur reçoit la commande
+        calculée et non la tension réellement appliquée : il interprète
+        l'écart comme une perturbation ($\hat d$ chute vers
+        \SI{-2,8}{V}). C'est un emballement de l'intégrateur : $y$
+        dépasse puis rejoint lentement la consigne, d'où l'erreur
+        résiduelle de \SI{0,057}{V} à \SI{1}{s}. On pourrait l'éviter
+        en fournissant à l'observateur la commande saturée
+        (anti-windup).
+\end{itemize}

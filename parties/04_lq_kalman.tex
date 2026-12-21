@@ -1,6 +1,6 @@
-\section{Commande LQ + filtre de Kalman}\label{sec:lqkalman}
+\chapter{Commande LQ + filtre de Kalman}\label{sec:lqkalman}
 
-\subsection{Régulateur LQ + filtre de Kalman et boucle fermée}
+\section{Régulateur LQ + filtre de Kalman et boucle fermée}
 La commande utilise désormais l'état estimé :
 $u = -K\hat x + K_r r$, avec $\hat x$ fourni par le filtre de Kalman
 alimenté par $y_m = y + v$.
@@ -69,7 +69,7 @@ $y_m = y + v$ (\texttt{sumblk}) par leurs signaux nommés.
 constructions.
 
 
-\subsection{Simulation de la commande LQ + filtre de Kalman}
+\section{Simulation de la commande LQ + filtre de Kalman}
 \paragraph{a) Simulation sans bruit :}
 Les deux représentations de la question~9 donnent la même réponse
 (écart maximal nul). Les indicateurs sont comparés à ceux du retour

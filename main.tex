@@ -1,4 +1,4 @@
-\documentclass[12pt, a4paper]{article}
+\documentclass[12pt, a4paper]{report}
 \usepackage[utf8]{inputenc}
 \usepackage[french]{babel}
 \usepackage[T1]{fontenc}
@@ -21,7 +21,7 @@
 \usepackage{siunitx}
 \sisetup{locale=FR}
 \usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
-\numberwithin{equation}{section}
+\numberwithin{equation}{chapter}
 
 % ── Styles de code ────────────────────────────────────────────────────────────
 \definecolor{codegreen}{rgb}{0,0.6,0}
@@ -45,8 +45,11 @@
 }
 
 % ── Titres colorés ────────────────────────────────────────────────────────────
+\titleformat{\chapter}[hang]
+{\color{monRouge}\normalfont\huge\bfseries}{\thechapter}{1em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{20pt}
 \titleformat{\section}
-{\color{monRouge}\normalfont\Large\bfseries}{\thesection}{1em}{}
+{\color{monBleu}\normalfont\Large\bfseries}{\thesection}{1em}{}
 \titleformat{\subsection}
 {\color{monBleu}\normalfont\large\bfseries}{\thesubsection}{1em}{}
 
@@ -61,6 +64,7 @@
 \rhead{\includegraphics[width=0.08\textwidth]{logoimt.png}}
 \lhead{TP Suspension magnétique -- UE IESSD -- TAF ASCy}
 \cfoot{Page \thepage}
+\fancypagestyle{plain}{} % en-tête aussi sur les pages de début de chapitre
 
 % ── Boîtes colorées ───────────────────────────────────────────────────────────
 \tcbuselibrary{skins, breakable}

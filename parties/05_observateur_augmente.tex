@@ -1,6 +1,6 @@
-\section{Observateur augmenté et commande LQ + observateur augmenté}\label{sec:augmente}
+\chapter{Observateur augmenté et commande LQ + observateur augmenté}\label{sec:augmente}
 
-\subsection{Synthèse de l'observateur augmenté}
+\section{Synthèse de l'observateur augmenté}
 L'observateur est construit sur le modèle augmenté de la question~3 :
 \[
 \dot{\hat x}_a = A_a\hat x_a + B_a u + L_a\,(y_m - C_a\hat x_a),
@@ -46,7 +46,7 @@ n'est plus biaisée.
 Le temps de réponse à \SI{5}{\%} de $\hat d$ vaut \SI{152}{ms}, soit
 environ $3\tau_d$, comme attendu pour un premier ordre dominant.
 
-\subsection{Loi de commande avec compensation de la perturbation}
+\section{Loi de commande avec compensation de la perturbation}
 La commande utilise l'état et la perturbation estimés :
 $u = -K\hat x - K_d\hat d + K_r r$.
 
@@ -82,7 +82,7 @@ la perturbation est exactement annulée à l'entrée du procédé. Comme
 elle agit au même endroit que la commande ($B_d = B$), la compensation n'est pas seulement statique : elle est totale, à tout instant, comme une action intégrale « cachée » dans l'observateur. L'estimateur de $d$ intègre l'écart de mesure, et la commande le retranche.
 
 
-\subsection{Boucle fermée sous forme d'état et principe de séparation}
+\section{Boucle fermée sous forme d'état et principe de séparation}
 On note $K_a = \begin{bmatrix} K & K_d \end{bmatrix}$, de sorte que
 $u = -K_a\hat x_a + K_r r$, et l'on définit l'erreur d'estimation
 $\varepsilon_a = x_a - \hat x_a$.
@@ -140,7 +140,7 @@ Le rejet d'un échelon de perturbation est donc gouverné par la
 dynamique de l'observateur augmenté, et surtout par son pôle
 le plus lent, $-20$~rad/s ($\tau_d = \SI{50}{ms}$).%, filtré ensuite par la dynamique du retour d'état. L'erreur statique due à $d$ est nulle, puisque $\varepsilon_a \to 0$.
 
-\subsection{Forme d'état du régulateur LQ + observateur augmenté}
+\section{Forme d'état du régulateur LQ + observateur augmenté}
 Le régulateur a pour état $\hat x_a$, pour entrées
 $\begin{bmatrix} r & y_m\end{bmatrix}^{\top}$ et pour sortie $u$ :
 \[
@@ -198,7 +198,7 @@ garantit une erreur statique nulle face à une perturbation constante.
 \textbf{Remarque :} les valeurs propres de $A_c$ sont celles du
 régulateur seul, pas celles de la boucle fermée. Elles n'ont pas besoin d'être stables : la stabilité est assurée en boucle fermée.
 
-\subsection{Simulation de la commande LQ + observateur augmenté}
+\section{Simulation de la commande LQ + observateur augmenté}
 On applique le scénario de la question~10 à la boucle fermée de la
 question~13a. Les deux représentations donnent la même réponse
 (écart nul).
